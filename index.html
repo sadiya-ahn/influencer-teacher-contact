@@ -392,10 +392,10 @@ function getStatusBadge(t){
   const name=t.status_name||'';
   const found=APP_STATUSES.find(s=>s.name===name);
   if(found){
-    return{text:found.name,bg:colorBg(found.color),fg:isDark(found.color)?'#fff':found.color,dot:found.color};
+    return{text:found.name,bg:found.color,fg:'#fff',dot:found.color};
   }
   const first=APP_STATUSES[0]||{name:'진행 준비',color:'#FAC775'};
-  return{text:first.name,bg:colorBg(first.color),fg:isDark(first.color)?'#fff':first.color,dot:first.color};
+  return{text:first.name,bg:first.color,fg:'#fff',dot:first.color};
 }
 
 async function loadAppSettings(){
