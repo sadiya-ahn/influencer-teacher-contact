@@ -422,6 +422,7 @@ async function loadTeachers(){
   teachers=data||[];
   buildStageFilterButtons();
   renderList();
+  if(!currentTeacher) renderDashboard();
 }
 
 function timeAgo(ts){
