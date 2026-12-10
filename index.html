@@ -600,7 +600,7 @@ async function selectTeacher(id){
   renderMain();
 }
 
-const _FIELD_LABELS={notes_html:'선생님 특징',perf_html:'성과 메모',recruit_html:'영입 준비',step_memos:'단계 메모',status:'상태',tags:'태그',gguge_id:'꾸그 ID',name:'이름',instagram:'인스타그램',contact_email:'이메일',contact_phone:'연락처'};
+const _FIELD_LABELS={notes_html:'선생님 특징',perf_html:'성과 메모',recruit_html:'영입 준비',step_memos:'단계 메모',status:'상태',tags:'태그',gguge_id:'꾸그 ID',name:'이름',instagram:'인스타그램',contact_email:'이메일',contact_phone:'연락처',current_step:'현재 단계'};
 async function logChange(teacherId,field,oldVal,newVal){
   try{
     const label=_FIELD_LABELS[field]||field;
