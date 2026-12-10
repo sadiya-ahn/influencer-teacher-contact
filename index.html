@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인플루언서 선생님 컨택 관리</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;background:#f5f4f0;color:#1a1a18}
+:root{
+  --bg:#f5f4f0;--surface:#fff;--surface2:#f9f8f5;
+  --border:#e8e6e0;--border2:#d4d1c8;
+  --text:#1a1a18;--text2:#6b6960;--text3:#9b9890;
+  --accent:#2563eb;--accent-bg:#eff6ff;--accent-text:#1d4ed8;
+  --green:#0f6e56;--green-bg:#e1f5ee;
+  --amber:#854f0b;--amber-bg:#faeeda;
+  --red:#a32d2d;--red-bg:#fef3f3;--red-border:#f7c1c1;
+  --radius:8px
+}
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:220px;min-width:220px;border-right:1px solid var(--border);display:flex;flex-direction:column;background:#faf9f6;overflow:hidden}
+.sb-header{padding:14px 14px 10px;border-bottom:1px solid var(--border)}
+.sb-header h1{font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px}
+.search-box{position:relative}
+.search-box input{width:100%;padding:6px 8px 6px 28px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text);outline:none}
+.search-box input:focus{border-color:#93c5fd}
+.search-icon{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--text3)}
+.teacher-list{flex:1;overflow-y:auto}
+.ti{padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .1s}
+.ti-ago{font-size:10px;color:var(--text3);white-space:nowrap;flex-shrink:0;margin-left:4px}
+.ti:hover{background:#f0efe8}
+.ti.active{background:var(--accent-bg);border-left:2px solid var(--accent)}
+.ti-name{font-size:13px;font-weight:500;color:var(--text)}
+.ti.active .ti-name{color:var(--accent-text)}
+.ti-id-link{font-size:11px;color:var(--text3);margin-top:1px;text-decoration:none;display:inline-flex;align-items:center;gap:2px}
+.ti-id-link:hover{color:var(--accent)}
+.ti.active .ti-id-link{color:var(--accent-text);opacity:.7}
+.ti-stage{font-size:11px;color:var(--text3);margin-top:3px;display:flex;align-items:center;gap:4px}
+.ti.active .ti-stage{color:var(--accent-text)}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.status-badge{cursor:pointer;user-select:none}
+.status-badge:hover{opacity:.85}
+.status-dropdown{position:absolute;top:calc(100% + 4px);left:0;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);min-width:130px;z-index:200;box-shadow:0 4px 16px rgba(0,0,0,.1);padding:4px}
+.status-dropdown-item{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:12px;color:var(--text)}
+.status-dropdown-item:hover{background:var(--surface2)}
+.status-dropdown-item.active{background:var(--accent-bg);color:var(--accent-text)}
+.settings-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:500;display:flex;align-items:center;justify-content:center}
+.settings-modal{background:var(--surface);border-radius:12px;width:680px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.settings-modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);z-index:1}
+.settings-body{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 20px}
+.settings-section{border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.settings-section h3{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px}
+.settings-section p{font-size:12px;color:var(--text3);margin-bottom:12px}
+.settings-item{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface2);border-radius:6px;margin-bottom:5px}
+.settings-item-label{font-size:13px;color:var(--text);flex:1}
+.settings-btn-icon{background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;padding:0;line-height:1;display:flex;align-items:center}
+.settings-btn-icon:hover{color:var(--text)}
+.settings-add-row{display:flex;gap:7px;margin-top:10px}
+.settings-add-row input{flex:1;font-size:12px;padding:7px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);outline:none}
+.settings-add-row input:focus{border-color:#93c5fd}
+.settings-add-row button{font-size:12px;padding:7px 12px;border-radius:6px;border:1px solid var(--border2);background:var(--surface);cursor:pointer;color:var(--text2);white-space:nowrap}
+.settings-add-row button:hover{background:var(--surface2)}
+.settings-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:0;background:var(--surface)}
+.color-dot-btn{width:22px;height:22px;border-radius:50%;border:none;cursor:pointer;flex-shrink:0}
+.dot-new{background:#FAC775}.dot-on{background:#1D9E75}.dot-off{background:#B4B2A9}
+.add-teacher-btn{padding:10px 14px;font-size:12px;color:var(--text3);cursor:pointer;display:flex;align-items:center;gap:5px;border-top:1px solid var(--border);background:transparent}
+.add-teacher-btn:hover{background:#f0efe8;color:var(--text2)}
+#stage-filter:focus{border-color:#93c5fd}
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;background:var(--bg)}
+.empty-state{flex:1;display:flex;align-items:center;justify-content:center;color:var(--text3);flex-direction:column;gap:8px}
+.mh{padding:16px 20px 14px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.mh-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.mh-name{font-size:19px;font-weight:600;color:var(--text)}
+.admin-link{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--text3);background:var(--surface2);border-radius:5px;padding:3px 8px;cursor:pointer;border:1px solid var(--border);text-decoration:none;transition:background .1s}
+.admin-link:hover{background:#f0efe8;color:var(--text2)}
+.status-badge{font-size:11px;font-weight:500;padding:3px 8px;border-radius:4px}
+.sb-active{background:var(--green-bg);color:var(--green)}
+.sb-new{background:var(--amber-bg);color:var(--amber)}
+.sb-done{background:#f1efea;color:var(--text3)}
+.tags-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:500;background:var(--accent-bg);color:var(--accent-text)}
+.tag-x{cursor:pointer;opacity:.6;line-height:1;font-size:13px;margin-left:1px}
+.tag-x:hover{opacity:1}
+.tag-add-btn{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;font-size:11px;color:var(--text3);border:1px dashed var(--border2);cursor:pointer;background:transparent}
+.tag-add-btn:hover{background:#f0efe8;color:var(--text2)}
+.tag-input-wrap{display:inline-flex;align-items:center;border:1px solid #93c5fd;border-radius:4px;padding:1px 6px;background:var(--accent-bg)}
+.tag-input-wrap input{font-size:11px;border:none;outline:none;background:transparent;color:var(--text);width:80px}
+.sec{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 20px}
+.sec-title{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.sec-action{font-size:11px;color:var(--accent);cursor:pointer;font-weight:400;letter-spacing:0;text-transform:none}
+.sec-action:hover{text-decoration:underline}
+.flow-wrap{overflow-x:auto;padding-bottom:20px;padding-top:8px}
+.flow{display:flex;align-items:flex-start;min-width:max-content;gap:0}
+.step{display:flex;flex-direction:column;align-items:center;position:relative;width:72px;cursor:pointer}
+.step:not(:last-child)::after{content:'';position:absolute;top:11px;left:50%;width:72px;height:2px;background:var(--border);z-index:0}
+.step.s-done:not(:last-child)::after{background:var(--green)}
+.sc{width:22px;height:22px;border-radius:50%;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;position:relative;z-index:1;border:1.5px solid var(--border2);background:var(--surface);color:var(--text3)}
+.step.s-done .sc{background:var(--green);border-color:var(--green);color:#fff}
+.step.s-cur .sc{background:#FAC775;border-color:#BA7517;color:#633806}
+.sl{font-size:9px;color:var(--text3);text-align:center;line-height:1.3;word-break:keep-all;padding:0 2px}
+.step.s-done .sl{color:var(--green)}
+.step.s-cur .sl{color:#BA7517;font-weight:600}
+.step-add{display:flex;flex-direction:column;align-items:center;width:30px;padding-top:4px}
+.step-add-circle{width:20px;height:20px;border-radius:50%;border:1.5px dashed var(--border2);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--text3);cursor:pointer;background:transparent}
+.step-add-circle:hover{background:#f0efe8;color:var(--text2)}
+.step-del-btn{position:absolute;top:-6px;right:-6px;width:14px;height:14px;border-radius:50%;background:#e0ddd5;color:var(--text3);font-size:10px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;cursor:pointer;line-height:1}
+.step:hover .step-del-btn{opacity:1}
+.step-del-btn:hover{background:var(--red);color:#fff;opacity:1!important}
+.step-memo-input{margin-top:4px;width:100%;font-size:10px;color:var(--text2);background:transparent;border:none;border-bottom:1px solid transparent;outline:none;text-align:center;padding:1px 2px}
+.step-memo-input:hover,.step-memo-input:focus{border-bottom-color:var(--border2)}
+.step-ctx{position:absolute;top:30px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:4px 0;z-index:100;min-width:120px;box-shadow:0 4px 12px rgba(0,0,0,.12);display:none}
+.step-ctx.open{display:block}
+.step-ctx button{display:block;width:100%;text-align:left;padding:5px 12px;font-size:12px;background:transparent;border:none;cursor:pointer;color:var(--text);white-space:nowrap;font-family:inherit}
+.step-ctx button:hover{background:var(--surface2)}
+.step-ctx button.danger{color:var(--red)}
+.editor-toolbar{display:flex;gap:4px;margin-bottom:6px}
+.tb-btn{padding:3px 8px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font-size:12px;cursor:pointer;font-family:inherit}
+.tb-btn:hover{background:var(--surface2)}
+.note-editor{min-height:100px;border-radius:var(--radius);border:1px solid var(--border);padding:10px 12px;font-size:13px;color:var(--text);line-height:1.65;outline:none;background:var(--surface2)}
+.note-editor:focus{border-color:#93c5fd}
+.note-editor:empty::before{content:attr(data-placeholder);color:var(--text3)}
+.note-editor ul,.note-editor ol{padding-left:18px;margin:4px 0}
+.note-editor li{margin:2px 0}
+.warn-box{background:var(--red-bg);border-radius:var(--radius);padding:9px 12px;display:flex;gap:7px;align-items:flex-start;border:1px solid var(--red-border);margin-top:8px}
+.warn-icon{font-size:14px;flex-shrink:0;padding-top:1px}
+.warn-text{font-size:12px;color:#791f1f;line-height:1.5;flex:1;outline:none}
+.add-warn-btn{margin-top:8px;font-size:12px;color:var(--text3);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.add-warn-btn:hover{color:var(--red)}
+.todo-list{display:flex;flex-direction:column;gap:5px}
+.todo{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:var(--radius);background:var(--surface2);border:1px solid var(--border)}
+.chk{width:15px;height:15px;border-radius:3px;border:1.5px solid var(--border2);flex-shrink:0;margin-top:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;transition:background .1s}
+.chk.done{background:var(--green);border-color:var(--green)}
+.todo-text{font-size:12px;color:var(--text);line-height:1.5;flex:1;outline:none}
+.todo-text.done{color:var(--text3);text-decoration:line-through}
+.todo-del{font-size:14px;color:var(--text3);cursor:pointer;opacity:0;padding:0 2px;flex-shrink:0}
+.todo:hover .todo-del{opacity:.5}
+.todo-del:hover{opacity:1!important;color:var(--red)}
+.add-btn{display:flex;align-items:center;gap:5px;padding:7px 10px;border-radius:var(--radius);border:1.5px dashed var(--border2);background:transparent;color:var(--text3);font-size:12px;cursor:pointer;width:100%;margin-top:6px;font-family:inherit}
+.add-btn:hover{background:#f0efe8;color:var(--text2)}
+.log-list{display:flex;flex-direction:column;gap:8px}
+.log{display:flex;gap:10px;padding:10px 12px;background:var(--surface2);border-radius:var(--radius);border:1px solid var(--border)}
+.log-left{flex-shrink:0;width:46px}
+.log-date{font-size:11px;color:var(--text3);line-height:1.4}
+.log-method{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:500;margin-top:3px}
+.lm-slack{background:var(--green-bg);color:var(--green)}
+.lm-email{background:var(--accent-bg);color:var(--accent-text)}
+.lm-meet{background:var(--amber-bg);color:var(--amber)}
+.lm-call{background:#f3e8ff;color:#7c3aed}
+.log-body{flex:1;min-width:0}
+.log-title{font-size:13px;font-weight:500;color:var(--text);line-height:1.4}
+.log-desc{font-size:12px;color:var(--text2);margin-top:3px;line-height:1.5;white-space:pre-wrap}
+.log-del{color:var(--text3);cursor:pointer;font-size:14px;opacity:0;flex-shrink:0}
+.log:hover .log-del{opacity:.5}
+.log-del:hover{opacity:1!important;color:var(--red)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200;display:flex;align-items:center;justify-content:center}
+.modal{background:var(--surface);border-radius:12px;padding:20px;width:400px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.modal h2{font-size:15px;font-weight:600;margin-bottom:14px}
+.form-row{margin-bottom:12px}
+.form-row label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:4px}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:7px 10px;border-radius:6px;border:1px solid var(--border);font-size:13px;font-family:inherit;color:var(--text);background:var(--surface);outline:none}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{border-color:#93c5fd}
+.form-row textarea{resize:vertical;min-height:70px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.btn{padding:7px 14px;border-radius:6px;font-size:13px;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:inherit}
+.btn:hover{background:#f0efe8}
+.btn-primary{background:#2563eb;color:#fff;border-color:#2563eb}
+.btn-primary:hover{background:#1d4ed8}
+.saving{position:fixed;bottom:16px;right:16px;background:#1a1a18;color:#fff;padding:6px 12px;border-radius:6px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:999}
+.saving.show{opacity:1}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar">
+    <div class="sb-header" style="display:flex;flex-direction:column;gap:8px">
+      <h1>인플루언서 선생님</h1>
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input id="search-input" type="text" placeholder="이름 또는 ID 검색" oninput="applyFilters()">
+      </div>
+      <select id="stage-filter" onchange="setStageFilter(parseInt(this.value))" style="margin-top:8px;width:100%;padding:5px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text);outline:none">
+        <option value="-1">전체 단계</option>
+      </select>
+    </div>
+    <div class="teacher-list" id="teacher-list"><div style="padding:20px;text-align:center;color:var(--text3);font-size:12px">불러오는 중...</div></div>
+    <button onclick="showGlobalLog()" style="width:calc(100% - 28px);margin:0 14px 0;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:11px;color:var(--text2);cursor:pointer;text-align:left">🕐 전체 변경 내역</button>
+    <div style="display:flex;align-items:center;border-top:1px solid var(--border)">
+    <div class="add-teacher-btn" style="border-top:none;flex:1" onclick="showAddTeacherModal()">＋ 선생님 추가</div>
+    <button onclick="showSettingsModal()" style="margin:6px 8px;width:30px;height:30px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);cursor:pointer;color:var(--text2);font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0" title="설정">⚙</button>
+  </div>
+  </div>
+  <div class="main" id="main">
+    <div class="empty-state">
+      <div style="font-size:36px;opacity:.4">👩‍🏫</div>
+      <div style="font-size:14px;font-weight:500;color:var(--text2)">선생님을 선택하세요</div>
+    </div>
+  </div>
+</div>
+
+<div class="saving" id="saving-toast">저장 중...</div>
+
+<!-- 선생님 추가 모달 -->
+<div id="add-teacher-modal" class="modal-overlay" style="display:none" onclick="closeModalOnBg(event,'add-teacher-modal')">
+  <div class="modal">
+    <h2>선생님 추가</h2>
+    <div class="form-row"><label>이름</label><input id="at-name" placeholder="예: 안지영 선생님"></div>
+    <div class="form-row"><label>티쳐꾸그 ID</label><input id="at-id" placeholder="미발급이면 비워두세요" type="number"></div>
+    <div class="form-row"><label>태그 (쉼표로 구분)</label><input id="at-tags" placeholder="역사·도슨트, 가이드라이브"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('add-teacher-modal')">취소</button>
+      <button class="btn btn-primary" onclick="addTeacher()">추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- 소통 기록 추가 모달 -->
+<div id="add-log-modal" class="modal-overlay" style="display:none" onclick="closeModalOnBg(event,'add-log-modal')">
+  <div class="modal">
+    <h2>소통 기록 추가</h2>
+    <div class="form-row"><label>날짜</label><input id="al-date" type="date"></div>
+    <div class="form-row"><label>채널</label>
+      <select id="al-method">
+        <option value="slack">Slack</option>
+        <option value="email">이메일</option>
+        <option value="meet">미팅</option>
+        <option value="call">전화</option>
+      </select>
+    </div>
+    <div class="form-row"><label>제목</label><input id="al-title" placeholder="간단한 제목"></div>
+    <div class="form-row"><label>내용</label><textarea id="al-desc" placeholder="소통 내용, 결정 사항, 메모 등"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('add-log-modal')">취소</button>
+      <button class="btn btn-primary" onclick="saveLog()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 소통 기록 수정 모달 -->
+<div id="edit-log-modal" class="modal-overlay" style="display:none" onclick="closeModalOnBg(event,'edit-log-modal')">
+  <div class="modal">
+    <h2>소통 기록 수정</h2>
+    <input type="hidden" id="el-id">
+    <div class="form-row"><label>날짜</label><input id="el-date" type="date"></div>
+    <div class="form-row"><label>채널</label>
+      <select id="el-method">
+        <option value="slack">Slack</option>
+        <option value="email">이메일</option>
+        <option value="meet">미팅</option>
+        <option value="call">전화</option>
+      </select>
+    </div>
+    <div class="form-row"><label>제목</label><input id="el-title" placeholder="간단한 제목"></div>
+    <div class="form-row"><label>내용</label><textarea id="el-desc" placeholder="소통 내용, 결정 사항, 메모 등"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('edit-log-modal')">취소</button>
+      <button class="btn btn-primary" onclick="saveEditLog()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 단계 추가 모달 -->
+<div id="add-step-modal" class="modal-overlay" style="display:none" onclick="closeModalOnBg(event,'add-step-modal')">
+  <div class="modal">
+    <h2>단계 추가</h2>
+    <div class="form-row"><label>단계 이름</label><input id="as-name" placeholder="예: 계약서 발송"></div>
+    <div class="form-row"><label>추가 위치</label><select id="as-pos"></select></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('add-step-modal')">취소</button>
+      <button class="btn btn-primary" onclick="saveStep()">추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- 선생님 정보 수정 모달 -->
+<div id="edit-teacher-modal" class="modal-overlay" style="display:none" onclick="closeModalOnBg(event,'edit-teacher-modal')">
+  <div class="modal">
+    <h2>선생님 정보 수정</h2>
+    <div class="form-row"><label>이름</label><input id="et-name" placeholder="선생님 이름"></div>
+    <div class="form-row"><label>티쳐꾸그 ID</label><input id="et-id" placeholder="미발급이면 비워두세요" type="number"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('edit-teacher-modal')">취소</button>
+      <button class="btn btn-primary" onclick="saveEditTeacher()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 개설 수업 추가 모달 -->
+<div id="add-class-modal" class="modal-overlay" style="display:none" onclick="closeModalOnBg(event,'add-class-modal')">
+  <div class="modal">
+    <h2>개설 수업 추가</h2>
+    <div class="form-row"><label>수업 ID</label><input id="ac-id" placeholder="예: 17407" type="number"></div>
+    <div class="form-row"><label>수업명</label><input id="ac-name" placeholder="수업 이름"></div>
+    <div class="form-row"><label>메모</label><textarea id="ac-memo" placeholder="수업 관련 메모"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('add-class-modal')">취소</button>
+      <button class="btn btn-primary" onclick="saveClass()">추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- 개설 수업 수정 모달 -->
+<div id="edit-class-modal" class="modal-overlay" style="display:none" onclick="closeModalOnBg(event,'edit-class-modal')">
+  <div class="modal">
+    <h2>개설 수업 수정</h2>
+    <input type="hidden" id="ec-rowid">
+    <div class="form-row"><label>수업 ID</label><input id="ec-id" placeholder="예: 17407" type="number"></div>
+    <div class="form-row"><label>수업명</label><input id="ec-name" placeholder="수업 이름"></div>
+    <div class="form-row"><label>메모</label><textarea id="ec-memo" placeholder="수업 관련 메모"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('edit-class-modal')">취소</button>
+      <button class="btn btn-primary" onclick="saveEditClass()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 주의사항 추가 모달 -->
+<div id="add-warn-modal" class="modal-overlay" style="display:none" onclick="closeModalOnBg(event,'add-warn-modal')">
+  <div class="modal">
+    <h2>주의사항 추가</h2>
+    <div class="form-row"><label>내용</label><textarea id="aw-text" placeholder="주의사항을 입력하세요" style="min-height:80px"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('add-warn-modal')">취소</button>
+      <button class="btn btn-primary" onclick="saveWarn()">추가</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://fjixieaoiqjikapjcekg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_puP0GLw8YGd5-o3j5NVYlA_T8k3oIaf';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let DEFAULT_STEPS = [
+  '영입','특이사항 인수','미팅일 메일','구글밋 회의 초대',
+  '슬랙방 생성','담당자 안내','실무 미팅','미팅 정리 메일 발송',
+  '가입·계약 확인','수업 개설','스케줄 추가','오픈/홍보','성과 모니터'
+];
+let APP_STATUSES = [
+  {name:'진행 준비',color:'#FAC775'},
+  {name:'진행 중',color:'#1D9E75'},
+  {name:'보류',color:'#B4B2A9'},
+  {name:'영입 실패',color:'#E24B4A'},
+  {name:'협업 종료',color:'#B4B2A9'}
+];
+let addStepPosition = -1;
+
+let teachers = [];
+let currentTeacher = null;
+let currentTodos = [];
+let currentLogs = [];
+let currentClasses = [];
+let openStepCtx = null;
+let saveTimer = null;
+
+function showToast(msg='저장됨'){
+  const el=document.getElementById('saving-toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(saveTimer);saveTimer=setTimeout(()=>el.classList.remove('show'),1500);
+}
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function formatDate(d){if(!d)return '';const p=String(d).slice(5).split('-');return p[0]+'.'+p[1];}
+function methodLabel(m){return{slack:'Slack',email:'이메일',meet:'미팅',call:'전화'}[m]||m;}
+function methodCls(m){return{slack:'lm-slack',email:'lm-email',meet:'lm-meet',call:'lm-call'}[m]||'lm-slack';}
+
+function getWarnings(t){
+  try{return JSON.parse(t.warning_html||'[]');}catch(e){return[];}
+}
+function getSteps(t){
+  return (t.steps && t.steps.length) ? t.steps : [...DEFAULT_STEPS];
+}
+function getCurrentStageName(t){
+  const steps=getSteps(t);
+  return steps[t.current_step]||steps[steps.length-1]||'';
+}
+function getDotCls(t){
+  const st=getStatusBadge(t);
+  return st.dot||'#B4B2A9';
+}
+function hexToRgb(hex){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return{r,g,b};
+}
+function isDark(hex){const{r,g,b}=hexToRgb(hex);return(r*299+g*587+b*114)/1000<128;}
+function colorBg(hex){const{r,g,b}=hexToRgb(hex);return`rgba(${r},${g},${b},0.15)`;}
+function getStatusBadge(t){
+  const name=t.status_name||'';
+  const found=APP_STATUSES.find(s=>s.name===name);
+  if(found){
+    return{text:found.name,bg:colorBg(found.color),fg:isDark(found.color)?'#fff':found.color,dot:found.color};
+  }
+  const first=APP_STATUSES[0]||{name:'진행 준비',color:'#FAC775'};
+  return{text:first.name,bg:colorBg(first.color),fg:isDark(first.color)?'#fff':first.color,dot:first.color};
+}
+
+async function loadAppSettings(){
+  const {data}=await sb.from('app_settings').select('*');
+  let hasSteps=false, hasStatuses=false;
+  if(data){
+    for(const row of data){
+      if(row.key==='steps'&&Array.isArray(row.value)){DEFAULT_STEPS=row.value;hasSteps=true;}
+      if(row.key==='statuses'&&Array.isArray(row.value)){APP_STATUSES=row.value;hasStatuses=true;}
+    }
+  }
+  // 테이블은 있지만 초기 데이터가 없으면 기본값 저장
+  if(!hasSteps) await saveAppSettings('steps',DEFAULT_STEPS);
+  if(!hasStatuses) await saveAppSettings('statuses',APP_STATUSES);
+}
+
+async function saveAppSettings(key,value){
+  await sb.from('app_settings').upsert({key,value,updated_at:new Date().toISOString()},{onConflict:'key'});
+}
+
+async function loadTeachers(){
+  const {data,error}=await sb.from('teachers').select('*').order('created_at',{ascending:false});
+  if(error){console.error(error);return;}
+  teachers=data||[];
+  buildStageFilterButtons();
+  renderList();
+}
+
+function timeAgo(ts){
+  if(!ts)return'';
+  const d=Math.floor((Date.now()-new Date(ts))/86400000);
+  if(d===0)return'오늘';if(d===1)return'어제';
+  if(d<7)return d+'일 전';if(d<30)return Math.floor(d/7)+'주 전';
+  return Math.floor(d/30)+'개월 전';
+}
+
+function renderList(filter='',stageFilter=-1){
+  const q=(filter||'').toLowerCase();
+  const filtered=teachers.filter(t=>{
+    if(q&&!t.name.toLowerCase().includes(q)&&!(t.gguge_id&&t.gguge_id.toString().includes(q)))return false;
+    if(stageFilter!==-1&&(t.current_step??0)!==stageFilter)return false;
+    return true;
+  });
+  document.getElementById('teacher-list').innerHTML=filtered.length?filtered.map(t=>{
+    const idText=t.gguge_id?`#${t.gguge_id}`:'#미발급';
+    const adminHref=t.gguge_id?`https://neo-admin.gguge.com/teacher/${t.gguge_id}`:'javascript:void(0)';
+    const isActive=currentTeacher&&currentTeacher.id===t.id;
+    const ago=t.updated_at?`<span class="ti-ago">${timeAgo(t.updated_at)}</span>`:'';
+    return `<div class="ti${isActive?' active':''}" onclick="selectTeacher('${t.id}')">
+      <div style="display:flex;align-items:center;justify-content:space-between"><div class="ti-name">${esc(t.name)}</div>${ago}</div>
+      <a class="ti-id-link" href="${adminHref}" target="_blank" onclick="event.stopPropagation()">${idText} ↗</a>
+      <div class="ti-stage"><span class="dot" style="background:${getDotCls(t)}"></span>${esc(getCurrentStageName(t))}</div>
+    </div>`;
+  }).join(''):'<div style="padding:16px;text-align:center;color:var(--text3);font-size:12px">검색 결과 없음</div>';
+}
+
+let _activeStageFilter=-1;
+
+function buildStageFilterButtons(){
+  const sel=document.getElementById('stage-filter');
+  if(!sel)return;
+  sel.innerHTML=`<option value="-1">전체 단계</option>`+DEFAULT_STEPS.map((s,i)=>`<option value="${i}">${i+1}. ${s}</option>`).join('');
+  sel.value=String(_activeStageFilter);
+}
+
+function setStageFilter(step){
+  _activeStageFilter=step;
+  buildStageFilterButtons();
+  applyFilters();
+}
+
+function applyFilters(){
+  const q=(document.getElementById('search-input')?.value||'').toLowerCase();
+  renderList(q,_activeStageFilter);
+}
+
+async function flushPendingSaves(){
+  if(_notesSaveTimer){clearTimeout(_notesSaveTimer);_notesSaveTimer=null;
+    const el=document.getElementById('note-editor');if(el&&currentTeacher&&el.dataset.teacherId===currentTeacher.id)await saveNotes(el);}
+  if(_perfSaveTimer){clearTimeout(_perfSaveTimer);_perfSaveTimer=null;
+    const el=document.getElementById('perf-editor');if(el&&currentTeacher&&el.dataset.teacherId===currentTeacher.id)await savePerfNotes(el);}
+  if(_recruitSaveTimer){clearTimeout(_recruitSaveTimer);_recruitSaveTimer=null;
+    const el=document.getElementById('recruit-editor');if(el&&currentTeacher&&el.dataset.teacherId===currentTeacher.id)await saveRecruitNotes(el);}
+  for(const k of Object.keys(_stepMemoTimers)){
+    clearTimeout(_stepMemoTimers[k]);delete _stepMemoTimers[k];
+  }
+}
+
+let _selectSeq=0;
+async function selectTeacher(id){
+  await flushPendingSaves();
+  const seq=++_selectSeq;
+  currentTeacher=teachers.find(t=>t.id===id)||null;
+  if(!currentTeacher)return;
+  applyFilters();
+  document.getElementById('main').innerHTML='<div class="empty-state"><div style="font-size:24px;opacity:.4">⏳</div></div>';
+  const [{data:todos},{data:logs},{data:classes}]=await Promise.all([
+    sb.from('todos').select('*').eq('teacher_id',id).order('created_at'),
+    sb.from('logs').select('*').eq('teacher_id',id).order('created_at',{ascending:false}),
+    sb.from('classes').select('*').eq('teacher_id',id).order('created_at')
+  ]);
+  if(seq!==_selectSeq)return;
+  currentTodos=todos||[];
+  currentLogs=logs||[];
+  currentClasses=classes||[];
+  renderMain();
+}
+
+const _FIELD_LABELS={notes_html:'선생님 특징',perf_html:'성과 메모',recruit_html:'영입 준비',step_memos:'단계 메모',status:'상태',tags:'태그',gguge_id:'꾸그 ID',name:'이름',instagram:'인스타그램',contact_email:'이메일',contact_phone:'연락처'};
+async function logChange(teacherId,field,oldVal,newVal){
+  try{
+    const label=_FIELD_LABELS[field]||field;
+    const oldStr=typeof oldVal==='object'?JSON.stringify(oldVal):String(oldVal||'');
+    const newStr=typeof newVal==='object'?JSON.stringify(newVal):String(newVal||'');
+    if(oldStr===newStr)return;
+    await sb.from('change_logs').insert({teacher_id:teacherId,field:label,old_value:oldStr.slice(0,2000),new_value:newStr.slice(0,2000)});
+  }catch(e){}
+}
+async function updateTeacher(fields){
+  if(!currentTeacher)return;
+  const oldVals={};
+  for(const k of Object.keys(fields))oldVals[k]=currentTeacher[k];
+  const {error}=await sb.from('teachers').update(fields).eq('id',currentTeacher.id);
+  if(!error){
+    for(const k of Object.keys(fields))logChange(currentTeacher.id,k,oldVals[k],fields[k]);
+    Object.assign(currentTeacher,fields);const idx=teachers.findIndex(t=>t.id===currentTeacher.id);if(idx>=0)Object.assign(teachers[idx],fields);showToast();
+  }
+}
+
+function renderMain(){
+  const t=currentTeacher;
+  if(!t){document.getElementById('main').innerHTML='<div class="empty-state"><div style="font-size:36px;opacity:.4">👩‍🏫</div><div style="font-size:14px;font-weight:500;color:var(--text2)">선생님을 선택하세요</div></div>';return;}
+  const st=getStatusBadge(t);
+  const idText=t.gguge_id?`#${t.gguge_id}`:'#미발급';
+  const adminHref=t.gguge_id?`https://neo-admin.gguge.com/teacher/${t.gguge_id}`:'javascript:void(0)';
+  const steps=getSteps(t);
+  const warnings=getWarnings(t);
+
+  const tagsHtml=(t.tags||[]).map((tag,i)=>`<span class="tag">${esc(tag)}<span class="tag-x" onclick="removeTag(${i})">×</span></span>`).join('')+
+    `<span class="tag-add-btn" id="tag-add-btn" onclick="showTagInput()">＋ 태그</span><span class="tag-input-wrap" id="tag-input-wrap" style="display:none"><input id="tag-input" placeholder="입력 후 Enter" onkeydown="addTagEnter(event)" onblur="hideTagInput()"></span>`;
+
+  const stepMemos=t.step_memos||[];
+  const stepsHtml=steps.map((s,i)=>{
+    let cls='';
+    if(i<t.current_step)cls='s-done';
+    else if(i===t.current_step)cls='s-cur';
+    const isClassStep=s.includes('수업 개설');
+    const classLinks=isClassStep&&currentClasses.length?currentClasses.map(c=>`<a href="https://neo-admin.gguge.com/product/class/${esc(c.class_id)}" target="_blank" onclick="event.stopPropagation()" style="display:block;font-size:9px;color:var(--accent);text-decoration:none;margin-top:2px;white-space:nowrap" title="${esc(c.class_name||'')}">↗${esc(c.class_id)}</a>`).join(''):'';
+    return `<div class="step ${cls}" onclick="setCurrentStep(${i})">
+      <div class="sc" style="position:relative">
+        ${i<t.current_step?'✓':(i+1)}
+        <span class="step-del-btn" onclick="event.stopPropagation();deleteStep(${i})" title="단계 삭제">×</span>
+      </div>
+      <div class="sl">${esc(s)}${classLinks}</div>
+      <input class="step-memo-input" value="${esc(stepMemos[i]||'')}" data-teacher-id="${t.id}" data-step-idx="${i}" onclick="event.stopPropagation()" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">
+    </div>`;
+  }).join('')+`<div class="step-add"><div class="step-add-circle" onclick="showAddStepModal()">＋</div></div>`;
+
+  const warnsHtml=warnings.map((w,i)=>
+    `<div class="warn-box"><span class="warn-icon">⚠️</span><div class="warn-text" contenteditable="true" onblur="saveWarnEdit(${i},this,'${t.id}')">${esc(w)}</div><span style="cursor:pointer;color:var(--text3);font-size:16px;margin-left:4px;flex-shrink:0;line-height:1" onclick="deleteWarn(${i})">×</span></div>`
+  ).join('');
+
+  const todosHtml=currentTodos.map((td,i)=>
+    `<div class="todo">
+      <div class="chk${td.done?' done':''}" onclick="toggleTodo('${td.id}',${!td.done})">${td.done?'✓':''}</div>
+      <div class="todo-text${td.done?' done':''}" contenteditable="true" onblur="saveTodoText('${td.id}',this)">${esc(td.text)}</div>
+      <span class="todo-del" onclick="deleteTodo('${td.id}')">×</span>
+    </div>`
+  ).join('');
+
+  const logsHtml=currentLogs.map(log=>
+    `<div class="log">
+      <div class="log-left"><div class="log-date">${formatDate(log.log_date)}</div><div class="log-method ${methodCls(log.channel)}">${methodLabel(log.channel)}</div></div>
+      <div class="log-body"><div class="log-title">${esc(log.title)}</div>${log.content?`<div class="log-desc">${esc(log.content)}</div>`:''}</div>
+      <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+        <span class="log-del" onclick="editLog('${log.id}')" style="opacity:0.4;font-size:12px" title="수정">✏</span>
+        <span class="log-del" onclick="deleteLog('${log.id}')">×</span>
+      </div>
+    </div>`
+  ).join('');
+
+  const classesHtml=currentClasses.map(c=>
+    `<div class="log">
+      <div class="log-left" style="width:56px">
+        <a href="https://neo-admin.gguge.com/product/class/${esc(c.class_id)}" target="_blank" style="font-size:12px;font-weight:600;color:var(--accent);text-decoration:none;display:block;white-space:nowrap">#${esc(c.class_id)} ↗</a>
+      </div>
+      <div class="log-body">
+        <div class="log-title">${esc(c.class_name||'(수업명 없음)')}</div>
+        ${c.memo?`<div class="log-desc">${esc(c.memo)}</div>`:''}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+        <span class="log-del" onclick="editClass('${c.id}')" style="opacity:0.4;font-size:12px" title="수정">✏</span>
+        <span class="log-del" onclick="deleteClass('${c.id}')">×</span>
+      </div>
+    </div>`
+  ).join('');
+
+  document.getElementById('main').innerHTML=`
+    <div class="mh">
+      <div class="mh-top">
+        <div class="mh-name">${esc(t.name)}</div>
+        <a class="admin-link" href="${adminHref}" target="_blank">↗ 어드민 ${idText}</a>
+        <span class="status-badge" id="status-badge-btn"
+          style="background:${st.bg};color:${st.fg};font-size:11px;font-weight:500;padding:3px 8px;border-radius:4px;cursor:pointer;position:relative;display:inline-flex;align-items:center;gap:4px"
+          onclick="toggleStatusDropdown(event,'${t.id}')">${st.text} <span style="font-size:9px;opacity:.7">▾</span></span>
+        <span style="margin-left:auto;display:flex;gap:6px">
+          <span class="admin-link" onclick="showEditTeacherModal()" style="cursor:pointer">✏ 수정</span>
+          <span class="admin-link" onclick="deleteTeacher()" style="cursor:pointer;color:var(--red)">✕ 삭제</span>
+        </span>
+      </div>
+      <div class="tags-row">${tagsHtml}</div>
+    </div>
+    <div class="sec">
+      <div class="sec-title">진행 단계 <span class="sec-action" onclick="showAddStepModal()">＋ 단계 추가</span></div>
+      <div class="flow-wrap"><div class="flow">${stepsHtml}</div></div>
+    </div>
+    <div class="sec">
+      <div class="sec-title">선생님 특징</div>
+      <div class="editor-toolbar">
+        <button class="tb-btn" onclick="document.execCommand('bold')" style="font-weight:700">B</button>
+        <button class="tb-btn" onclick="document.execCommand('italic')" style="font-style:italic">I</button>
+        <button class="tb-btn" onclick="document.execCommand('insertUnorderedList')">• 목록</button>
+      </div>
+      <div class="note-editor" id="note-editor" contenteditable="true" data-placeholder="선생님 채널, 수업 방식, 협업 조건 등 자유롭게..." data-teacher-id="${t.id}" onblur="saveNotes(this)" oninput="scheduleNotesSave(this)">${t.notes_html||''}</div>
+      ${warnsHtml}
+      <div class="add-warn-btn" onclick="showAddWarnModal()">＋ 주의사항 추가</div>
+    </div>
+    <div class="sec">
+      <div class="sec-title" style="cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between" onclick="toggleRecruitSection()">
+        <span>영입 준비</span>
+        <span id="recruit-chevron" style="font-size:12px;color:var(--text3);transition:transform .2s">▼</span>
+      </div>
+      <div id="recruit-section" style="display:none;margin-top:8px">
+        <div class="note-editor" id="recruit-editor" contenteditable="true" data-placeholder="미팅 일시, 어필 포인트, 확인할 것, 컨택 이력 등 자유롭게..." data-teacher-id="${t.id}" onblur="saveRecruitNotes(this)" oninput="scheduleRecruitNotesSave(this)">${t.recruit_html||''}</div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-title">지금 할 일 <span class="sec-action" onclick="addTodo()">＋ 추가</span></div>
+      <div class="todo-list">${todosHtml}</div>
+      <button class="add-btn" onclick="addTodo()">＋ 할 일 추가</button>
+    </div>
+    <div class="sec">
+      <div class="sec-title">소통 기록 <span class="sec-action" onclick="showAddLogModal()">＋ 기록 추가</span></div>
+      <div class="log-list">${logsHtml}</div>
+      <button class="add-btn" onclick="showAddLogModal()">＋ 소통 기록 추가</button>
+    </div>
+    <div class="sec">
+      <div class="sec-title">개설 수업 <span class="sec-action" onclick="showAddClassModal()">＋ 수업 추가</span></div>
+      <div class="log-list">${classesHtml}</div>
+      <button class="add-btn" onclick="showAddClassModal()">＋ 수업 추가</button>
+    </div>
+    <div class="sec" style="border-bottom:none">
+      <div class="sec-title">성과 메모</div>
+      <div class="note-editor" id="perf-editor" contenteditable="true" data-placeholder="수강생 수, 매출, 재수강률, 특이사항 등..." data-teacher-id="${t.id}" onblur="savePerfNotes(this)" oninput="schedulePerfNotesSave(this)">${t.perf_html||''}</div>
+    </div>
+    <div class="sec" style="border-bottom:none">
+      <div class="sec-title" style="cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between" onclick="toggleChangeLogSection('${t.id}')">
+        <span>변경 내역</span>
+        <span id="changelog-chevron" style="font-size:12px;color:var(--text3);transition:transform .2s">▶</span>
+      </div>
+      <div id="change-log-section" style="display:none;margin-top:8px">
+        <div id="change-logs-list" style="font-size:11px;color:var(--text2)"><span style="color:var(--text3)">불러오는 중…</span></div>
+      </div>
+    </div>`;
+}
+
+let _stepMemoTimers={};
+async function saveStepMemo(el){
+  const tid=el.dataset.teacherId;const idx=parseInt(el.dataset.stepIdx);
+  if(!currentTeacher||currentTeacher.id!==tid)return;
+  const memos=[...(currentTeacher.step_memos||[])];
+  while(memos.length<=idx)memos.push('');
+  memos[idx]=el.value;
+  await updateTeacher({step_memos:memos});
+}
+function scheduleStepMemoSave(el){
+  const idx=el.dataset.stepIdx;
+  if(_stepMemoTimers[idx])clearTimeout(_stepMemoTimers[idx]);
+  _stepMemoTimers[idx]=setTimeout(()=>saveStepMemo(el),3000);
+}
+
+let _perfSaveTimer=null;
+async function savePerfNotes(el){
+  if(!el)el=document.getElementById('perf-editor');if(!el)return;
+  const tid=el.dataset.teacherId;
+  if(!currentTeacher||currentTeacher.id!==tid)return;
+  await updateTeacher({perf_html:el.innerHTML});
+}
+function schedulePerfNotesSave(el){
+  if(_perfSaveTimer)clearTimeout(_perfSaveTimer);
+  _perfSaveTimer=setTimeout(()=>savePerfNotes(el),3000);
+}
+
+function toggleRecruitSection(){
+  const sec=document.getElementById('recruit-section');
+  const chev=document.getElementById('recruit-chevron');
+  if(!sec)return;
+  const open=sec.style.display==='none';
+  sec.style.display=open?'block':'none';
+  if(chev)chev.style.transform=open?'rotate(180deg)':'rotate(0deg)';
+}
+
+let _recruitSaveTimer=null;
+async function saveRecruitNotes(el){
+  if(!el)el=document.getElementById('recruit-editor');if(!el)return;
+  const tid=el.dataset.teacherId;
+  if(!currentTeacher||currentTeacher.id!==tid)return;
+  await updateTeacher({recruit_html:el.innerHTML});
+}
+function scheduleRecruitNotesSave(el){
+  if(_recruitSaveTimer)clearTimeout(_recruitSaveTimer);
+  _recruitSaveTimer=setTimeout(()=>saveRecruitNotes(el),3000);
+}
+
+function toggleChangeLogSection(teacherId){
+  const sec=document.getElementById('change-log-section');
+  const chev=document.getElementById('changelog-chevron');
+  if(!sec)return;
+  const open=sec.style.display==='none';
+  sec.style.display=open?'block':'none';
+  if(chev)chev.style.transform=open?'rotate(90deg)':'rotate(0deg)';
+  if(open)loadChangeLogs(teacherId);
+}
+
+function toggleChangeLogSection(teacherId){
+  const sec=document.getElementById('change-log-section');
+  const chev=document.getElementById('changelog-chevron');
+  if(!sec)return;
+  const open=sec.style.display==='none';
+  sec.style.display=open?'block':'none';
+  if(chev)chev.style.transform=open?'rotate(90deg)':'rotate(0deg)';
+  if(open)loadChangeLogs(teacherId);
+}
+
+async function loadChangeLogs(teacherId){
+  const el=document.getElementById('change-logs-list');
+  if(!el)return;
+  const {data,error}=await sb.from('change_logs').select('*').eq('teacher_id',teacherId).order('created_at',{ascending:false}).limit(30);
+  if(error||!data){el.innerHTML='<span style="color:var(--text3)">불러오기 실패</span>';return;}
+  if(data.length===0){el.innerHTML='<span style="color:var(--text3)">변경 내역이 없어요</span>';return;}
+  el.innerHTML=data.map(r=>{
+    const dt=new Date(r.created_at);
+    const dateStr=`${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+    const prev=r.old_value?`<span style="color:var(--text3);text-decoration:line-through;margin-right:4px">${esc(r.old_value.replace(/<[^>]+>/g,'').slice(0,30))}</span>`:'';
+    const next=r.new_value?`<span>${esc(r.new_value.replace(/<[^>]+>/g,'').slice(0,40))}</span>`:'<span style="color:var(--text3)">(삭제)</span>';
+    const restoreBtn=r.old_value?`<button onclick="restoreChange('${r.id}','${esc(r.field)}')" style="margin-left:6px;font-size:10px;color:var(--accent);background:none;border:none;cursor:pointer;padding:0">되돌리기</button>`:'';
+    return `<div style="padding:5px 0;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:2px">
+      <div style="display:flex;align-items:center;gap:4px">
+        <span style="font-weight:500;color:var(--text)">${esc(r.field)}</span>
+        <span style="color:var(--text3)">${dateStr}</span>${restoreBtn}
+      </div>
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px">${prev}→ ${next}</div>
+    </div>`;
+  }).join('');
+}
+async function restoreChange(logId,field){
+  if(!currentTeacher)return;
+  const {data}=await sb.from('change_logs').select('*').eq('id',logId).single();
+  if(!data)return;
+  const fieldKey=Object.keys(_FIELD_LABELS).find(k=>_FIELD_LABELS[k]===field)||field;
+  let val=data.old_value;
+  if(fieldKey==='step_memos'){try{val=JSON.parse(val);}catch(e){return;}}
+  if(!confirm(`"${field}" 항목을 이전 내용으로 되돌릴까요?`))return;
+  await updateTeacher({[fieldKey]:val});
+  if(fieldKey==='notes_html'){const e=document.getElementById('note-editor');if(e)e.innerHTML=val;}
+  if(fieldKey==='perf_html'){const e=document.getElementById('perf-editor');if(e)e.innerHTML=val;}
+  if(fieldKey==='recruit_html'){const e=document.getElementById('recruit-editor');if(e)e.innerHTML=val;}
+  loadChangeLogs(currentTeacher.id);
+}
+
+let _notesSaveTimer=null;
+async function saveNotes(el){
+  if(!el)el=document.getElementById('note-editor');if(!el)return;
+  const tid=el.dataset.teacherId;
+  if(!currentTeacher||currentTeacher.id!==tid)return;
+  await updateTeacher({notes_html:el.innerHTML});
+}
+function scheduleNotesSave(el){
+  if(_notesSaveTimer)clearTimeout(_notesSaveTimer);
+  _notesSaveTimer=setTimeout(()=>saveNotes(el),3000);
+}
+
+function showTagInput(){document.getElementById('tag-add-btn').style.display='none';document.getElementById('tag-input-wrap').style.display='inline-flex';document.getElementById('tag-input').focus();}
+function hideTagInput(){setTimeout(()=>{const w=document.getElementById('tag-input-wrap');const b=document.getElementById('tag-add-btn');if(w)w.style.display='none';if(b)b.style.display='inline-flex';},150);}
+async function addTagEnter(e){
+  if(e.key!=='Enter')return;
+  const val=e.target.value.trim();if(!val)return;
+  const tags=[...(currentTeacher.tags||[]),val];
+  await updateTeacher({tags});renderMain();applyFilters();
+}
+async function removeTag(i){
+  const tags=[...(currentTeacher.tags||[])];tags.splice(i,1);
+  await updateTeacher({tags});renderMain();applyFilters();
+}
+
+function toggleStepCtx(e,i){
+  e.stopPropagation();
+  const el=document.getElementById(`step-ctx-${i}`);if(!el)return;
+  if(openStepCtx&&openStepCtx!==el)openStepCtx.classList.remove('open');
+  el.classList.toggle('open');
+  openStepCtx=el.classList.contains('open')?el:null;
+}
+document.addEventListener('click',()=>{if(openStepCtx){openStepCtx.classList.remove('open');openStepCtx=null;}});
+
+async function setCurrentStep(i){
+  await updateTeacher({current_step:i});renderMain();applyFilters();
+}
+async function moveStep(i,dir){
+  const steps=getSteps(currentTeacher);
+  const j=i+dir;if(j<0||j>=steps.length)return;
+  [steps[i],steps[j]]=[steps[j],steps[i]];
+  let cur=currentTeacher.current_step;
+  if(cur===i)cur=j;else if(cur===j)cur=i;
+  await updateTeacher({steps,current_step:cur});renderMain();
+}
+async function renameStep(i){
+  const steps=getSteps(currentTeacher);
+  const name=prompt('단계 이름',steps[i]);if(!name)return;
+  steps[i]=name;await updateTeacher({steps});renderMain();
+}
+async function deleteStep(i){
+  const steps=getSteps(currentTeacher);
+  if(!confirm('이 단계를 삭제할까요?'))return;
+  steps.splice(i,1);
+  let cur=currentTeacher.current_step;if(cur>=steps.length)cur=steps.length-1;
+  await updateTeacher({steps,current_step:cur});renderMain();
+}
+function showAddStepModal(){
+  const steps=getSteps(currentTeacher);
+  const sel=document.getElementById('as-pos');
+  sel.innerHTML=steps.map((s,i)=>`<option value="${i}">${i+1}번 "${s}" 앞에 추가</option>`).join('')
+    +`<option value="${steps.length}" selected>맨 끝에 추가</option>`;
+  sel.value=steps.length;
+  document.getElementById('as-name').value='';
+  document.getElementById('add-step-modal').style.display='flex';
+  setTimeout(()=>document.getElementById('as-name').focus(),50);
+}
+async function saveStep(){
+  const name=document.getElementById('as-name').value.trim();if(!name)return;
+  const steps=[...getSteps(currentTeacher)];
+  const pos=parseInt(document.getElementById('as-pos').value);
+  steps.splice(pos,0,name);
+  await updateTeacher({steps});closeModal('add-step-modal');renderMain();
+}
+
+function showAddWarnModal(){document.getElementById('aw-text').value='';document.getElementById('add-warn-modal').style.display='flex';setTimeout(()=>document.getElementById('aw-text').focus(),50);}
+async function saveWarn(){
+  const text=document.getElementById('aw-text').value.trim();if(!text)return;
+  const warns=[...getWarnings(currentTeacher),text];
+  await updateTeacher({warning_html:JSON.stringify(warns)});closeModal('add-warn-modal');renderMain();
+}
+async function saveWarnEdit(i,el,teacherId){
+  if(!currentTeacher||currentTeacher.id!==teacherId)return;
+  const warns=getWarnings(currentTeacher);warns[i]=el.innerText.trim();
+  await updateTeacher({warning_html:JSON.stringify(warns)});
+}
+async function deleteWarn(i){
+  const warns=getWarnings(currentTeacher);warns.splice(i,1);
+  await updateTeacher({warning_html:JSON.stringify(warns)});renderMain();
+}
+
+async function addTodo(){
+  if(!currentTeacher)return;
+  const {data,error}=await sb.from('todos').insert({teacher_id:currentTeacher.id,text:'새 할 일',done:false}).select().single();
+  if(!error&&data){currentTodos.push(data);renderMain();setTimeout(()=>{const els=document.querySelectorAll('.todo-text');if(els.length){const last=els[els.length-1];last.focus();document.execCommand('selectAll');}},50);}
+}
+async function toggleTodo(id,done){
+  await sb.from('todos').update({done}).eq('id',id);
+  const todo=currentTodos.find(t=>t.id===id);if(todo)todo.done=done;
+  showToast();renderMain();
+}
+async function saveTodoText(id,el){
+  const text=el.innerText.trim();
+  if(!text)return;
+  await sb.from('todos').update({text}).eq('id',id);
+  const todo=currentTodos.find(t=>t.id===id);if(todo)todo.text=text;showToast('저장됨');
+}
+async function deleteTodo(id){
+  await sb.from('todos').delete().eq('id',id);
+  currentTodos=currentTodos.filter(t=>t.id!==id);renderMain();
+}
+
+function showAddLogModal(){
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById('al-date').value=today;
+  document.getElementById('al-method').value='slack';
+  document.getElementById('al-title').value='';
+  document.getElementById('al-desc').value='';
+  document.getElementById('add-log-modal').style.display='flex';
+  setTimeout(()=>document.getElementById('al-title').focus(),50);
+}
+async function saveLog(){
+  const title=document.getElementById('al-title').value.trim();if(!title){alert('제목을 입력하세요');return;}
+  const {data,error}=await sb.from('logs').insert({
+    teacher_id:currentTeacher.id,
+    log_date:document.getElementById('al-date').value,
+    channel:document.getElementById('al-method').value,
+    title,
+    content:document.getElementById('al-desc').value.trim()
+  }).select().single();
+  if(!error&&data){currentLogs.unshift(data);closeModal('add-log-modal');renderMain();}
+}
+function editLog(id){
+  const log=currentLogs.find(l=>l.id===id);if(!log)return;
+  document.getElementById('el-id').value=id;
+  document.getElementById('el-date').value=log.log_date||'';
+  document.getElementById('el-method').value=log.channel||'slack';
+  document.getElementById('el-title').value=log.title||'';
+  document.getElementById('el-desc').value=log.content||'';
+  document.getElementById('edit-log-modal').style.display='flex';
+  setTimeout(()=>document.getElementById('el-title').focus(),50);
+}
+async function saveEditLog(){
+  const id=document.getElementById('el-id').value;
+  const title=document.getElementById('el-title').value.trim();if(!title){alert('제목을 입력하세요');return;}
+  const updates={log_date:document.getElementById('el-date').value,channel:document.getElementById('el-method').value,title,content:document.getElementById('el-desc').value.trim()};
+  await sb.from('logs').update(updates).eq('id',id);
+  const log=currentLogs.find(l=>l.id===id);if(log)Object.assign(log,updates);
+  closeModal('edit-log-modal');renderMain();showToast();
+}
+async function deleteLog(id){
+  await sb.from('logs').delete().eq('id',id);
+  currentLogs=currentLogs.filter(l=>l.id!==id);renderMain();
+}
+
+function showAddClassModal(){
+  document.getElementById('ac-id').value='';
+  document.getElementById('ac-name').value='';
+  document.getElementById('ac-memo').value='';
+  document.getElementById('add-class-modal').style.display='flex';
+  setTimeout(()=>document.getElementById('ac-id').focus(),50);
+}
+async function saveClass(){
+  const class_id=document.getElementById('ac-id').value.trim();if(!class_id){alert('수업 ID를 입력하세요');return;}
+  const class_name=document.getElementById('ac-name').value.trim();
+  const memo=document.getElementById('ac-memo').value.trim();
+  const {data,error}=await sb.from('classes').insert({teacher_id:currentTeacher.id,class_id,class_name,memo}).select().single();
+  if(!error&&data){currentClasses.push(data);closeModal('add-class-modal');renderMain();}
+}
+function editClass(id){
+  const c=currentClasses.find(x=>x.id===id);if(!c)return;
+  document.getElementById('ec-rowid').value=id;
+  document.getElementById('ec-id').value=c.class_id||'';
+  document.getElementById('ec-name').value=c.class_name||'';
+  document.getElementById('ec-memo').value=c.memo||'';
+  document.getElementById('edit-class-modal').style.display='flex';
+  setTimeout(()=>document.getElementById('ec-id').focus(),50);
+}
+async function saveEditClass(){
+  const rowid=document.getElementById('ec-rowid').value;
+  const class_id=document.getElementById('ec-id').value.trim();if(!class_id){alert('수업 ID를 입력하세요');return;}
+  const class_name=document.getElementById('ec-name').value.trim();
+  const memo=document.getElementById('ec-memo').value.trim();
+  await sb.from('classes').update({class_id,class_name,memo}).eq('id',rowid);
+  const c=currentClasses.find(x=>x.id===rowid);if(c)Object.assign(c,{class_id,class_name,memo});
+  closeModal('edit-class-modal');renderMain();showToast();
+}
+async function deleteClass(id){
+  await sb.from('classes').delete().eq('id',id);
+  currentClasses=currentClasses.filter(c=>c.id!==id);renderMain();
+}
+
+function showAddTeacherModal(){
+  ['at-name','at-id','at-tags'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('add-teacher-modal').style.display='flex';
+  setTimeout(()=>document.getElementById('at-name').focus(),50);
+}
+async function addTeacher(){
+  const name=document.getElementById('at-name').value.trim();if(!name){alert('이름을 입력하세요');return;}
+  const gguge_id=document.getElementById('at-id').value.trim()||null;
+  const tags=document.getElementById('at-tags').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const {data,error}=await sb.from('teachers').insert({name,gguge_id,tags,current_step:0,steps:DEFAULT_STEPS,notes_html:'',warning_html:'[]'}).select().single();
+  if(!error&&data){teachers.unshift(data);closeModal('add-teacher-modal');applyFilters();selectTeacher(data.id);}
+}
+
+function showEditTeacherModal(){
+  if(!currentTeacher)return;
+  document.getElementById('et-name').value=currentTeacher.name||'';
+  document.getElementById('et-id').value=currentTeacher.gguge_id||'';
+  document.getElementById('edit-teacher-modal').style.display='flex';
+  setTimeout(()=>document.getElementById('et-name').focus(),50);
+}
+async function saveEditTeacher(){
+  const name=document.getElementById('et-name').value.trim();if(!name){alert('이름을 입력하세요');return;}
+  const gguge_id=document.getElementById('et-id').value.trim()||null;
+  await updateTeacher({name,gguge_id});
+  closeModal('edit-teacher-modal');renderMain();applyFilters();
+}
+async function deleteTeacher(){
+  if(!currentTeacher)return;
+  if(!confirm(`"${currentTeacher.name}"을 삭제할까요? 소통 기록과 할 일도 모두 삭제됩니다.`))return;
+  await sb.from('teachers').delete().eq('id',currentTeacher.id);
+  teachers=teachers.filter(t=>t.id!==currentTeacher.id);
+  currentTeacher=null;currentTodos=[];currentLogs=[];
+  applyFilters();
+  document.getElementById('main').innerHTML='<div class="empty-state"><div style="font-size:36px;opacity:.4">👩‍🏫</div><div style="font-size:14px;font-weight:500;color:var(--text2)">선생님을 선택하세요</div></div>';
+}
+
+function closeModal(id){document.getElementById(id).style.display='none';}
+function closeModalOnBg(e,id){if(e.target===document.getElementById(id))closeModal(id);}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')['add-teacher-modal','add-log-modal','add-step-modal','add-warn-modal','edit-teacher-modal','edit-log-modal','add-class-modal','edit-class-modal'].forEach(closeModal);});
+
+const _PW=btoa('tkdjqdnsdud!');
+function checkAuth(){return sessionStorage.getItem('_auth')===_PW;}
+function showLoginScreen(){
+  document.querySelector('.app').style.display='none';
+  const d=document.createElement('div');
+  d.id='login-screen';
+  d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg)';
+  d.innerHTML=`<div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:32px 28px;width:300px;text-align:center">
+    <div style="font-size:15px;font-weight:600;margin-bottom:4px;color:var(--text)">인플루언서 선생님 컨택 관리</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:20px">비밀번호를 입력하세요</div>
+    <input id="pw-input" type="password" placeholder="비밀번호" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;outline:none;margin-bottom:8px">
+    <div id="pw-error" style="font-size:11px;color:var(--red);min-height:16px;margin-bottom:8px"></div>
+    <button onclick="submitPw()" style="width:100%;padding:8px;background:#1a1a18;color:#fff;border:none;border-radius:6px;font-size:13px;cursor:pointer">입력</button>
+  </div>`;
+  document.body.appendChild(d);
+  document.getElementById('pw-input').addEventListener('keydown',e=>{if(e.key==='Enter')submitPw();});
+  setTimeout(()=>document.getElementById('pw-input').focus(),50);
+}
+function submitPw(){
+  const v=document.getElementById('pw-input').value;
+  if(btoa(v)===_PW){
+    sessionStorage.setItem('_auth',_PW);
+    document.getElementById('login-screen').remove();
+    document.querySelector('.app').style.display='flex';
+    loadTeachers();
+  } else {
+    document.getElementById('pw-error').textContent='비밀번호가 맞지 않아요';
+    document.getElementById('pw-input').value='';
+    document.getElementById('pw-input').focus();
+  }
+}
+// ── 전체 변경 내역 패널 ──────────────────────────────────────────
+let _globalLogView=false;
+async function showGlobalLog(){
+  _globalLogView=true;
+  const mainEl=document.getElementById('main');
+  if(!mainEl)return;
+  mainEl.innerHTML='<div class="empty-state"><div style="font-size:24px;opacity:.4">⏳</div></div>';
+  const {data,error}=await sb.from('change_logs').select('*').order('created_at',{ascending:false}).limit(80);
+  if(error){mainEl.innerHTML='<div class="empty-state">오류: '+error.message+'</div>';return;}
+  // teacher 이름 매핑
+  const nameMap={};teachers.forEach(t=>{nameMap[t.id]=t.name;});
+  if(!data||!data.length){
+    mainEl.innerHTML=`<div style="padding:24px">
+      <button onclick="_globalLogView=false;currentTeacher?renderMain():null" style="font-size:12px;color:var(--text3);background:none;border:none;cursor:pointer;margin-bottom:16px">← 돌아가기</button>
+      <p style="color:var(--text3);font-size:13px">아직 변경 내역이 없어요.</p></div>`;
+    return;
+  }
+  const rows=data.map(log=>{
+    const tName=nameMap[log.teacher_id]||'(알 수 없음)';
+    const field=log.field_label||log.field||'';
+    const when=log.created_at?new Date(log.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+    const newVal=(log.new_value||'').replace(/<[^>]+>/g,'').substring(0,60)+(log.new_value&&log.new_value.length>60?'…':'');
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+        <span style="font-weight:600;font-size:13px;color:var(--text)">${esc(tName)}</span>
+        <span style="font-size:11px;color:var(--text3)">·</span>
+        <span style="font-size:11px;color:var(--accent)">${esc(field)}</span>
+        <span style="margin-left:auto;font-size:11px;color:var(--text3)">${when}</span>
+      </div>
+      ${newVal?`<div style="font-size:12px;color:var(--text2)">${esc(newVal)}</div>`:''}
+    </div>`;
+  }).join('');
+  mainEl.innerHTML=`<div style="padding:20px 24px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <h2 style="font-size:15px;font-weight:600">전체 변경 내역</h2>
+      <button onclick="_globalLogView=false;currentTeacher?renderMain():null" style="font-size:12px;color:var(--text3);background:none;border:none;cursor:pointer">← 선생님으로 돌아가기</button>
+    </div>
+    ${rows}
+  </div>`;
+}
+
+// ── Realtime 실시간 동기화 ────────────────────────────────────────────────────
+let _realtimeChannel=null;
+function subscribeRealtime(){
+  if(_realtimeChannel){sb.removeChannel(_realtimeChannel);_realtimeChannel=null;}
+  _realtimeChannel=sb.channel('teachers-sync')
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'teachers'},(payload)=>{
+      const idx=teachers.findIndex(t=>t.id===payload.new.id);
+      if(idx>=0)Object.assign(teachers[idx],payload.new);
+      else teachers.unshift(payload.new);
+      applyFilters();
+      // 내가 보고 있는 선생님이 다른 사람에 의해 변경된 경우 갱신
+      if(currentTeacher&&currentTeacher.id===payload.new.id){
+        const myId=currentTeacher.id;
+        Object.assign(currentTeacher,payload.new);
+        // 내가 직접 저장 중인 경우(편집 포커스)는 무시
+        const focused=document.activeElement;
+        const isEditing=focused&&(focused.contentEditable==='true'||focused.tagName==='INPUT'||focused.tagName==='TEXTAREA');
+        if(!isEditing&&!_globalLogView){
+          renderMain();
+          showToast('다른 팀원이 '+payload.new.name+'을(를) 수정했어요');
+        } else if(!isEditing){
+          showToast('다른 팀원이 '+payload.new.name+'을(를) 수정했어요');
+        }
+      }
+    })
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'teachers'},(payload)=>{
+      teachers.unshift(payload.new);
+      applyFilters();
+    })
+    .subscribe();
+}
+
+function showToast(msg){
+  msg=msg||'저장됨';
+  let t=document.getElementById('_toast');
+  if(!t){t=document.createElement('div');t.id='_toast';
+    t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1a1a18;color:#fff;padding:8px 16px;border-radius:20px;font-size:12px;z-index:9999;opacity:0;transition:opacity .3s';
+    document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>{t.style.opacity='0';},2500);
+}
+
+if(checkAuth()){loadAppSettings().then(()=>{loadTeachers();subscribeRealtime();});}else{showLoginScreen();}
+
+// ── 상태 드롭다운 ─────────────────────────────────────────────
+let _statusDropdownOpen=null;
+function toggleStatusDropdown(e,teacherId){
+  e.stopPropagation();
+  const btn=document.getElementById('status-badge-btn');
+  if(!btn)return;
+  const existing=document.getElementById('_status-dropdown');
+  if(existing){existing.remove();_statusDropdownOpen=null;return;}
+  const dd=document.createElement('div');
+  dd.id='_status-dropdown';
+  dd.className='status-dropdown';
+  dd.style.position='absolute';
+  APP_STATUSES.forEach(s=>{
+    const item=document.createElement('div');
+    item.className='status-dropdown-item'+(currentTeacher&&currentTeacher.status_name===s.name?' active':'');
+    item.innerHTML=`<span style="width:8px;height:8px;border-radius:50%;background:${s.color};flex-shrink:0;display:inline-block"></span> ${s.name}`;
+    item.onclick=async(ev)=>{
+      ev.stopPropagation();
+      dd.remove();_statusDropdownOpen=null;
+      const seq=_selectSeq;
+      await updateTeacher({status_name:s.name});
+      applyFilters();
+    };
+    dd.appendChild(item);
+  });
+  btn.style.position='relative';
+  btn.appendChild(dd);
+  _statusDropdownOpen=dd;
+  setTimeout(()=>document.addEventListener('click',()=>{dd.remove();_statusDropdownOpen=null;},{once:true}),0);
+}
+
+// ── 설정 모달 ────────────────────────────────────────────────
+function showSettingsModal(){
+  const overlay=document.createElement('div');
+  overlay.className='settings-overlay';
+  overlay.id='settings-overlay';
+  overlay.onclick=(e)=>{if(e.target===overlay)closeSettingsModal();};
+
+  let localSteps=[...DEFAULT_STEPS];
+  let localStatuses=APP_STATUSES.map(s=>({...s}));
+
+  function render(){
+    overlay.innerHTML=`
+    <div class="settings-modal">
+      <div class="settings-modal-header">
+        <span style="font-size:15px;font-weight:600;color:var(--text)">⚙ 설정</span>
+        <button onclick="closeSettingsModal()" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text3);line-height:1">✕</button>
+      </div>
+      <div class="settings-body">
+        <div class="settings-section">
+          <h3>진행 단계</h3>
+          <p>새 선생님 추가 시 기본으로 적용돼요.</p>
+          <div id="steps-list">
+            ${localSteps.map((s,i)=>`
+              <div class="settings-item" data-idx="${i}">
+                <span style="color:var(--text3);font-size:12px;min-width:16px">${i+1}</span>
+                <span class="settings-item-label">${s}</span>
+                <button class="settings-btn-icon" onclick="removeStep(${i})" title="삭제">✕</button>
+              </div>`).join('')}
+          </div>
+          <div class="settings-add-row">
+            <input type="text" id="new-step-input" placeholder="새 단계 이름" onkeydown="if(event.key==='Enter')addStep()">
+            <button onclick="addStep()">＋ 추가</button>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h3>상태값</h3>
+          <p>선생님마다 직접 선택하는 상태예요.</p>
+          <div id="statuses-list">
+            ${localStatuses.map((s,i)=>`
+              <div class="settings-item" data-idx="${i}">
+                <input type="color" value="${s.color}" onchange="updateStatusColor(${i},this.value)"
+                  style="width:20px;height:20px;border:none;border-radius:50%;padding:0;cursor:pointer;background:none;flex-shrink:0">
+                <span class="settings-item-label">${s.name}</span>
+                <button class="settings-btn-icon" onclick="removeStatus(${i})" title="삭제">✕</button>
+              </div>`).join('')}
+          </div>
+          <div class="settings-add-row">
+            <input type="color" id="new-status-color" value="#5DCAA5" style="width:36px;height:36px;border:1px solid var(--border2);border-radius:6px;padding:2px;cursor:pointer;flex-shrink:0">
+            <input type="text" id="new-status-input" placeholder="새 상태 이름" onkeydown="if(event.key==='Enter')addStatus()">
+            <button onclick="addStatus()">＋ 추가</button>
+          </div>
+        </div>
+      </div>
+      <div class="settings-footer">
+        <button onclick="closeSettingsModal()" style="font-size:13px;padding:8px 16px;border-radius:6px;border:1px solid var(--border2);background:var(--surface);cursor:pointer;color:var(--text2)">취소</button>
+        <button onclick="saveSettings()" style="font-size:13px;padding:8px 16px;border-radius:6px;border:none;background:#1a1a18;color:#fff;cursor:pointer;font-weight:500">저장</button>
+      </div>
+    </div>`;
+  }
+
+  window._settingsState={localSteps,localStatuses,render};
+  render();
+  document.body.appendChild(overlay);
+}
+
+function closeSettingsModal(){
+  const o=document.getElementById('settings-overlay');
+  if(o)o.remove();
+  window._settingsState=null;
+}
+
+function removeStep(i){
+  const s=window._settingsState;if(!s)return;
+  s.localSteps.splice(i,1);s.render();
+}
+
+function addStep(){
+  const s=window._settingsState;if(!s)return;
+  const inp=document.getElementById('new-step-input');
+  const val=(inp.value||'').trim();
+  if(!val)return;
+  s.localSteps.push(val);inp.value='';s.render();
+  document.getElementById('new-step-input').focus();
+}
+
+function removeStatus(i){
+  const s=window._settingsState;if(!s)return;
+  if(s.localStatuses.length<=1){showToast('최소 1개 필요해요');return;}
+  s.localStatuses.splice(i,1);s.render();
+}
+
+function updateStatusColor(i,color){
+  const s=window._settingsState;if(!s)return;
+  s.localStatuses[i].color=color;
+}
+
+function addStatus(){
+  const s=window._settingsState;if(!s)return;
+  const nameInp=document.getElementById('new-status-input');
+  const colorInp=document.getElementById('new-status-color');
+  const name=(nameInp.value||'').trim();
+  if(!name)return;
+  s.localStatuses.push({name,color:colorInp.value});
+  nameInp.value='';s.render();
+  document.getElementById('new-status-input').focus();
+}
+
+async function saveSettings(){
+  const s=window._settingsState;if(!s)return;
+  if(s.localSteps.length===0){showToast('단계를 최소 1개 입력해주세요');return;}
+  if(s.localStatuses.length===0){showToast('상태를 최소 1개 입력해주세요');return;}
+  DEFAULT_STEPS=s.localSteps;
+  APP_STATUSES=s.localStatuses;
+  await Promise.all([
+    saveAppSettings('steps',DEFAULT_STEPS),
+    saveAppSettings('statuses',APP_STATUSES)
+  ]);
+  closeSettingsModal();
+  showToast('설정 저장됨');
+  applyFilters();
+}
+
+</script>
+</body>
+</html>
