@@ -485,6 +485,101 @@ async function flushPendingSaves(){
 }
 
 let _selectSeq=0;
+
+async function renderDashboard(){
+  const main=document.getElementById('main');
+  // 모든 선생님 todos 불러오기
+  const {data:allTodos}=await sb.from('todos').select('*');
+  const {data:allLogs}=await sb.from('change_logs').select('teacher_id,field,created_at').order('created_at',{ascending:false}).limit(20);
+
+  // 상태별 집계
+  const statusCount={};
+  teachers.forEach(t=>{
+    const name=t.status_name||(APP_STATUSES[0]||{name:'진행 준비'}).name;
+    statusCount[name]=(statusCount[name]||0)+1;
+  });
+
+  // 최근 단계 변경 (change_logs에서 field=current_step만)
+  const stepChanges=(allLogs||[]).filter(l=>l.field==='현재 단계').slice(0,5);
+
+  // 선생님별 미완료 todos
+  const todoByTeacher={};
+  (allTodos||[]).forEach(td=>{
+    if(!td.done){
+      if(!todoByTeacher[td.teacher_id]) todoByTeacher[td.teacher_id]=[];
+      todoByTeacher[td.teacher_id].push(td);
+    }
+  });
+
+  // 상태 카드 HTML
+  const statusCardsHtml=APP_STATUSES.map(s=>{
+    const cnt=statusCount[s.name]||0;
+    return `<div style="background:#fff;border:1px solid #e8e6e0;border-radius:10px;padding:14px 18px;min-width:110px;flex:1">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px">
+        <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${s.color}"></span>
+        <span style="font-size:11px;color:#6b6960">${esc(s.name)}</span>
+      </div>
+      <div style="font-size:26px;font-weight:700;color:#1a1a18">${cnt}</div>
+    </div>`;
+  }).join('');
+
+  // 최근 단계 변경 HTML
+  const stepChangesHtml=stepChanges.length?stepChanges.map(l=>{
+    const t=teachers.find(x=>x.id===l.teacher_id);
+    const name=t?t.name:'알 수 없음';
+    const stage=getCurrentStageName(t||{});
+    const ago=timeAgo(l.created_at);
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0efe8">
+      <div style="font-size:13px;font-weight:500;color:#1a1a18;cursor:pointer;flex:1" onclick="selectTeacher('${l.teacher_id}')">${esc(name)}</div>
+      <div style="font-size:11px;color:#1D9E75;background:#e1f5ee;padding:2px 8px;border-radius:20px">${esc(stage)}</div>
+      <div style="font-size:11px;color:#9b9890;white-space:nowrap">${ago}</div>
+    </div>`;
+  }).join(''):`<div style="color:#9b9890;font-size:12px;padding:12px 0">단계 변경 내역이 없어요</div>`;
+
+  // 선생님별 할 일 카드 HTML
+  const todoTeachers=teachers.filter(t=>todoByTeacher[t.id]&&todoByTeacher[t.id].length>0);
+  const todoCardsHtml=todoTeachers.length?todoTeachers.map(t=>{
+    const todos=todoByTeacher[t.id]||[];
+    const st=getStatusBadge(t);
+    const todosHtml=todos.slice(0,4).map(td=>`
+      <div style="display:flex;align-items:flex-start;gap:7px;padding:5px 0;border-bottom:1px solid #f5f4f0">
+        <span style="color:#9b9890;font-size:11px;margin-top:1px">□</span>
+        <span style="font-size:12px;color:#3a3a38;line-height:1.4">${esc(td.text)}</span>
+      </div>`).join('');
+    const more=todos.length>4?`<div style="font-size:11px;color:#9b9890;padding-top:5px">+${todos.length-4}개 더...</div>`:'';
+    return `<div style="background:#fff;border:1px solid #e8e6e0;border-radius:10px;padding:14px;cursor:pointer" onclick="selectTeacher('${t.id}')">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:600;color:#1a1a18">${esc(t.name)}</div>
+        <span style="font-size:11px;padding:2px 8px;border-radius:20px;background:${st.bg};color:${st.fg}">${esc(st.text)}</span>
+      </div>
+      ${todosHtml}${more}
+    </div>`;
+  }).join(''):`<div style="color:#9b9890;font-size:12px;padding:12px 0">미완료 할 일이 없어요</div>`;
+
+  main.innerHTML=`
+  <div style="padding:28px 32px;overflow-y:auto;height:100%">
+    <h2 style="font-size:16px;font-weight:700;color:#1a1a18;margin-bottom:20px">대시보드</h2>
+
+    <!-- 상태별 현황 -->
+    <div style="margin-bottom:28px">
+      <div style="font-size:12px;font-weight:600;color:#6b6960;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">선생님 현황</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${statusCardsHtml}</div>
+    </div>
+
+    <!-- 최근 단계 변경 -->
+    <div style="margin-bottom:28px">
+      <div style="font-size:12px;font-weight:600;color:#6b6960;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">최근 단계 변경</div>
+      <div style="background:#fff;border:1px solid #e8e6e0;border-radius:10px;padding:4px 16px">${stepChangesHtml}</div>
+    </div>
+
+    <!-- 선생님별 할 일 -->
+    <div>
+      <div style="font-size:12px;font-weight:600;color:#6b6960;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">선생님별 할 일</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">${todoCardsHtml}</div>
+    </div>
+  </div>`;
+}
+
 async function selectTeacher(id){
   await flushPendingSaves();
   const seq=++_selectSeq;
@@ -527,7 +622,7 @@ async function updateTeacher(fields){
 
 function renderMain(){
   const t=currentTeacher;
-  if(!t){document.getElementById('main').innerHTML='<div class="empty-state"><div style="font-size:36px;opacity:.4">👩‍🏫</div><div style="font-size:14px;font-weight:500;color:var(--text2)">선생님을 선택하세요</div></div>';return;}
+  if(!t){renderDashboard();return;}
   const st=getStatusBadge(t);
   const idText=t.gguge_id?`#${t.gguge_id}`:'#미발급';
   const adminHref=t.gguge_id?`https://neo-admin.gguge.com/teacher/${t.gguge_id}`:'javascript:void(0)';
