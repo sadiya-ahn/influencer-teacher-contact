@@ -178,7 +178,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
 <div class="app">
   <div class="sidebar">
     <div class="sb-header" style="display:flex;flex-direction:column;gap:8px">
-      <h1>인플루언서 선생님</h1>
+      <h1 onclick="goToDashboard()" style="cursor:pointer" title="대시보드로 이동">인플루언서 선생님</h1>
       <div class="search-box">
         <span class="search-icon">🔍</span>
         <input id="search-input" type="text" placeholder="이름 또는 ID 검색" oninput="applyFilters()">
@@ -581,6 +581,8 @@ async function renderDashboard(){
   </div>`;
 }
 
+function formatSavedAt(){const n=new Date();return n.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'에 저장됨';}
+function goToDashboard(){currentTeacher=null;currentTodos=[];currentLogs=[];currentClasses=[];applyFilters();renderDashboard();}
 async function selectTeacher(id){
   const seq=++_selectSeq;
   await flushPendingSaves();
@@ -744,7 +746,7 @@ function renderMain(){
       <button class="add-btn" onclick="showAddClassModal()">＋ 수업 추가</button>
     </div>
     <div class="sec" style="border-bottom:none">
-      <div class="sec-title">성과 메모</div>
+      <div class="sec-title">성과 메모 <span id="perf-saved-at" style="font-size:11px;color:var(--text3);font-weight:400;margin-left:6px"></span></div>
       <div class="note-editor" id="perf-editor" contenteditable="true" data-placeholder="수강생 수, 매출, 재수강률, 특이사항 등..." data-teacher-id="${t.id}" onblur="savePerfNotes(this)" oninput="schedulePerfNotesSave(this)">${t.perf_html||''}</div>
     </div>
     <div class="sec" style="border-bottom:none">
@@ -779,6 +781,8 @@ async function savePerfNotes(el){
   const tid=el.dataset.teacherId;
   if(!currentTeacher||currentTeacher.id!==tid)return;
   await updateTeacher({perf_html:el.innerHTML});
+  const ts=document.getElementById('perf-saved-at');
+  if(ts)ts.textContent=formatSavedAt();
 }
 function schedulePerfNotesSave(el){
   if(_perfSaveTimer)clearTimeout(_perfSaveTimer);
@@ -800,6 +804,8 @@ async function saveRecruitNotes(el){
   const tid=el.dataset.teacherId;
   if(!currentTeacher||currentTeacher.id!==tid)return;
   await updateTeacher({recruit_html:el.innerHTML});
+  const ts=document.getElementById('recruit-saved-at');
+  if(ts)ts.textContent=formatSavedAt();
 }
 function scheduleRecruitNotesSave(el){
   if(_recruitSaveTimer)clearTimeout(_recruitSaveTimer);
@@ -868,6 +874,8 @@ async function saveNotes(el){
   const tid=el.dataset.teacherId;
   if(!currentTeacher||currentTeacher.id!==tid)return;
   await updateTeacher({notes_html:el.innerHTML});
+  const ts=document.getElementById('notes-saved-at');
+  if(ts)ts.textContent=formatSavedAt();
 }
 function scheduleNotesSave(el){
   if(_notesSaveTimer)clearTimeout(_notesSaveTimer);
