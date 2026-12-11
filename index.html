@@ -582,8 +582,9 @@ async function renderDashboard(){
 }
 
 async function selectTeacher(id){
-  await flushPendingSaves();
   const seq=++_selectSeq;
+  await flushPendingSaves();
+  if(seq!==_selectSeq)return;
   currentTeacher=teachers.find(t=>t.id===id)||null;
   if(!currentTeacher)return;
   applyFilters();
@@ -593,7 +594,6 @@ async function selectTeacher(id){
     sb.from('logs').select('*').eq('teacher_id',id).order('created_at',{ascending:false}),
     sb.from('classes').select('*').eq('teacher_id',id).order('created_at')
   ]);
-  if(seq!==_selectSeq)return;
   currentTodos=todos||[];
   currentLogs=logs||[];
   currentClasses=classes||[];
