@@ -736,7 +736,7 @@ function renderMain(){
         <span class="step-del-btn" onclick="event.stopPropagation();deleteStep(${i})" title="단계 삭제">×</span>
       </div>
       <div class="sl">${esc(s)}${classLinks}</div>
-      ${(()=>{const _m=parseMemo(stepMemos[i]);const _disp=_m.date?_m.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,mo,d)=>`${parseInt(mo)}/${parseInt(d)}`):null;const _tmStyle='width:40px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';const _dtRow=(_m.date||_m.time)?`<div style="display:flex;gap:2px;align-items:center;margin-bottom:1px"><div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">${_disp||'날짜'}</span><input type="date" class="step-memo-date" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChange(this)" onblur="saveStepMemo(this)"></div><input class="step-memo-time" placeholder="hh:mm" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="${_tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"></div>`:`<span class="step-memo-add-date" onclick="expandStepDate(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block;margin-bottom:1px">＋ 날짜</span>`;const _txRow=_m.text?`<input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span class="step-memo-add-text" onclick="expandStepText(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block">＋ 메모</span>`;return`<div class="step-memo-wrap" onclick="event.stopPropagation()">${_dtRow}${_txRow}</div>`})()}
+      ${(()=>{const _m=parseMemo(stepMemos[i]);const _disp=_m.date?_m.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,mo,d)=>`${parseInt(mo)}/${parseInt(d)}`):null;const _tmStyle='width:40px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';const _dtRow=(_m.date||_m.time)?`<div style="display:flex;gap:2px;align-items:center;margin-bottom:1px"><div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">${_disp||'날짜'}</span><input type="date" class="step-memo-date" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChange(this)" onblur="saveStepMemo(this)"></div>${_m.time?`<input class="step-memo-time" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="${_tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span onclick="expandStepTime(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;white-space:nowrap">＋ 시간</span>`}</div>`:`<span class="step-memo-add-date" onclick="expandStepDate(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block;margin-bottom:1px">＋ 날짜</span>`;const _txRow=_m.text?`<input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span class="step-memo-add-text" onclick="expandStepText(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block">＋ 메모</span>`;return`<div class="step-memo-wrap" onclick="event.stopPropagation()">${_dtRow}${_txRow}</div>`})()}
     </div>`;
   }).join('')+`<div class="step-add"><div class="step-add-circle" onclick="showAddStepModal()">＋</div></div>`;
 
@@ -882,10 +882,24 @@ function expandStepDate(el,idx,tid){
   const tmStyle='width:40px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';
   const div=document.createElement('div');
   div.style.cssText='display:flex;gap:2px;align-items:center;margin-bottom:1px';
-  div.innerHTML=`<div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">날짜</span><input type="date" class="step-memo-date" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChange(this)" onblur="saveStepMemo(this)"></div><input class="step-memo-time" placeholder="hh:mm" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="${tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`;
+  div.innerHTML=`<div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">날짜</span><input type="date" class="step-memo-date" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChange(this)" onblur="saveStepMemo(this)"></div><span onclick="expandStepTime(this,${idx},'${tid}')" style="font-size:9px;color:var(--text3);cursor:pointer;white-space:nowrap">＋ 시간</span>`;
   el.replaceWith(div);
   const dateInp=div.querySelector('.step-memo-date');
   dateInp.focus();dateInp.click();
+}
+function expandStepTime(el,idx,tid){
+  const tmStyle='width:40px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';
+  const inp=document.createElement('input');
+  inp.className='step-memo-time';
+  inp.placeholder='hh:mm';
+  inp.value='';
+  inp.dataset.teacherId=tid;
+  inp.dataset.stepIdx=idx;
+  inp.style.cssText=tmStyle;
+  inp.setAttribute('onblur','saveStepMemo(this)');
+  inp.setAttribute('oninput','scheduleStepMemoSave(this)');
+  el.replaceWith(inp);
+  inp.focus();
 }
 function expandStepText(el,idx,tid){
   const inp=document.createElement('input');
