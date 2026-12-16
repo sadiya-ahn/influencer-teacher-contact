@@ -92,8 +92,8 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
 .sec-action:hover{text-decoration:underline}
 .flow-wrap{overflow-x:auto;padding-bottom:20px;padding-top:8px}
 .flow{display:flex;align-items:flex-start;min-width:max-content;gap:0}
-.step{display:flex;flex-direction:column;align-items:center;position:relative;width:72px;cursor:pointer}
-.step:not(:last-child)::after{content:'';position:absolute;top:11px;left:50%;width:72px;height:2px;background:var(--border);z-index:0}
+.step{display:flex;flex-direction:column;align-items:center;position:relative;width:90px;cursor:pointer}
+.step:not(:last-child)::after{content:'';position:absolute;top:11px;left:50%;width:90px;height:2px;background:var(--border);z-index:0}
 .step.s-done:not(:last-child)::after{background:var(--green)}
 .sc{width:22px;height:22px;border-radius:50%;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;position:relative;z-index:1;border:1.5px solid var(--border2);background:var(--surface);color:var(--text3)}
 .step.s-done .sc{background:var(--green);border-color:var(--green);color:#fff}
@@ -628,11 +628,13 @@ function _drawCalendar(){
   const evByDay={};
   _calEvents.forEach(ev=>{
     const d=ev.date.trim();
-    // YYYY/MM/DD 또는 MM/DD 파싱
+    // YYYY-MM-DD, YYYY/MM/DD, MM/DD 파싱
+    const m4=d.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     const m3=d.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
     const m2=d.match(/^(\d{1,2})\/(\d{1,2})$/);
     let ey,em,ed;
-    if(m3){ey=parseInt(m3[1]);em=parseInt(m3[2])-1;ed=parseInt(m3[3]);}
+    if(m4){ey=parseInt(m4[1]);em=parseInt(m4[2])-1;ed=parseInt(m4[3]);}
+    else if(m3){ey=parseInt(m3[1]);em=parseInt(m3[2])-1;ed=parseInt(m3[3]);}
     else if(m2){ey=new Date().getFullYear();em=parseInt(m2[1])-1;ed=parseInt(m2[2]);}
     if(ey!==undefined&&ey===year&&em===month){
       if(!evByDay[ed])evByDay[ed]=[];
@@ -734,7 +736,7 @@ function renderMain(){
         <span class="step-del-btn" onclick="event.stopPropagation();deleteStep(${i})" title="단계 삭제">×</span>
       </div>
       <div class="sl">${esc(s)}${classLinks}</div>
-      ${(()=>{const _m=parseMemo(stepMemos[i]);const _dtStyle='width:52px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--accent-text);padding:1px 2px';const _tmStyle='width:44px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';const _dtRow=(_m.date||_m.time)?`<div style="display:flex;gap:4px;margin-bottom:2px"><input class="step-memo-date" placeholder="MM/DD (또는 YYYY/MM/DD)" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="${_dtStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"><input class="step-memo-time" placeholder="hh:mm" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="${_tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"></div>`:`<span class="step-memo-add-date" onclick="expandStepDate(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block;margin-bottom:2px">＋ 날짜</span>`;const _txRow=_m.text?`<input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span class="step-memo-add-text" onclick="expandStepText(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block">＋ 메모</span>`;return`<div class="step-memo-wrap" onclick="event.stopPropagation()">${_dtRow}${_txRow}</div>`})()}
+      ${(()=>{const _m=parseMemo(stepMemos[i]);const _dtStyle='font-size:9px;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--accent-text);padding:1px 2px;width:88px';const _tmStyle='width:44px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';const _dtRow=(_m.date||_m.time)?`<div style="display:flex;gap:4px;margin-bottom:2px"><input type="date" class="step-memo-date" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="${_dtStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"><input class="step-memo-time" placeholder="hh:mm" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="${_tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"></div>`:`<span class="step-memo-add-date" onclick="expandStepDate(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block;margin-bottom:2px">＋ 날짜</span>`;const _txRow=_m.text?`<input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span class="step-memo-add-text" onclick="expandStepText(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block">＋ 메모</span>`;return`<div class="step-memo-wrap" onclick="event.stopPropagation()">${_dtRow}${_txRow}</div>`})()}
     </div>`;
   }).join('')+`<div class="step-add"><div class="step-add-circle" onclick="showAddStepModal()">＋</div></div>`;
 
@@ -864,11 +866,11 @@ function renderMain(){
 
 let _stepMemoTimers={};
 function expandStepDate(el,idx,tid){
-  const dtStyle='width:52px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--accent-text);padding:1px 2px';
+  const dtStyle='font-size:9px;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--accent-text);padding:1px 2px;width:88px';
   const tmStyle='width:44px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';
   const div=document.createElement('div');
   div.style.cssText='display:flex;gap:4px;margin-bottom:2px';
-  div.innerHTML=`<input class="step-memo-date" placeholder="MM/DD (또는 YYYY/MM/DD)" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="${dtStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"><input class="step-memo-time" placeholder="hh:mm" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="${tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`;
+  div.innerHTML=`<input type="date" class="step-memo-date" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="${dtStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"><input class="step-memo-time" placeholder="hh:mm" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="${tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`;
   el.replaceWith(div);
   div.querySelector('.step-memo-date').focus();
 }
@@ -886,12 +888,24 @@ function expandStepText(el,idx,tid){
 }
 function expandStepMemo(el,idx,tid){
   const wrap=el.parentElement;
-  wrap.innerHTML=`<div style="display:flex;gap:4px;margin-bottom:3px"><input class="step-memo-date" placeholder="MM/DD (또는 YYYY/MM/DD)" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="width:52px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--accent-text);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"><input class="step-memo-time" placeholder="hh:mm" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="width:44px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"></div><input class="step-memo-input" value="" data-teacher-id="${tid}" data-step-idx="${idx}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`;
+  wrap.innerHTML=`<div style="display:flex;gap:4px;margin-bottom:3px"><input type="date" class="step-memo-date" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="width:52px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--accent-text);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"><input class="step-memo-time" placeholder="hh:mm" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="width:44px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"></div><input class="step-memo-input" value="" data-teacher-id="${tid}" data-step-idx="${idx}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`;
   wrap.querySelector('.step-memo-date').focus();
+}
+function toISODate(s){
+  if(!s)return'';
+  // 이미 YYYY-MM-DD 형식
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+  // YYYY/MM/DD
+  const m3=s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+  if(m3)return`${m3[1]}-${m3[2].padStart(2,'0')}-${m3[3].padStart(2,'0')}`;
+  // MM/DD
+  const m2=s.match(/^(\d{1,2})\/(\d{1,2})$/);
+  if(m2)return`${new Date().getFullYear()}-${m2[1].padStart(2,'0')}-${m2[2].padStart(2,'0')}`;
+  return s;
 }
 function parseMemo(v){
   if(!v)return{date:'',time:'',text:''};
-  if(typeof v==='object')return{date:v.date||'',time:v.time||'',text:v.text||''};
+  if(typeof v==='object')return{date:toISODate(v.date||''),time:v.time||'',text:v.text||''};
   return{date:'',time:'',text:v};
 }
 function collectStepMemo(idx){
