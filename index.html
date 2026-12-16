@@ -523,8 +523,17 @@ async function renderDashboard(){
       const p=typeof m==='object'?m:{date:'',time:'',text:typeof m==='string'?m:''};
       if(p.date){
         const stepName=steps[mi]||('단계'+(mi+1));
-        calEvents.push({date:p.date,time:p.time,text:p.text,teacher:t.name,step:stepName,color});
+        const parts=[t.name];
+        if(p.time)parts.push(p.time);
+        parts.push(stepName);
+        if(p.text)parts.push(p.text);
+        calEvents.push({date:p.date,time:p.time,memo:stepName+(p.text?' '+p.text:''),teacher:t.name,teacherId:t.id,step:stepName,color,type:'step'});
       }
+    });
+    // 할 일 중 due_date 있는 것
+    const todos=allTodos.filter(td=>td.teacher_id===t.id&&td.due_date);
+    todos.forEach(td=>{
+      calEvents.push({date:td.due_date,time:td.due_time||'',memo:td.text,teacher:t.name,teacherId:t.id,color,type:'todo'});
     });
   });
 
@@ -539,6 +548,61 @@ async function renderDashboard(){
       <div style="font-size:26px;font-weight:700;color:#1a1a18">${cnt}</div>
     </div>`;
   }).join('');
+
+  // 진행 단계 타임라인 HTML
+  const TEACHER_COLORS_LIST=['#1D9E75','#E24B4A','#2563eb','#854f0b','#7C3AED','#0891b2'];
+  function getActiveStepIdx(t){
+    const memos=t.step_memos||[];
+    let last=-1;
+    memos.forEach((m,i)=>{
+      const p=typeof m==='object'?m:{date:'',time:'',text:typeof m==='string'?m:''};
+      if(p.date||p.text) last=i;
+    });
+    return last;
+  }
+  function isAllDone(t){
+    const steps=getSteps(t);
+    const last=getActiveStepIdx(t);
+    return steps.length>0 && last>=steps.length-1;
+  }
+  const activeTeachers=teachers.filter(t=>!isAllDone(t));
+  const stageGroups={};
+  activeTeachers.forEach((t)=>{
+    const steps=getSteps(t);
+    const key=JSON.stringify(steps);
+    if(!stageGroups[key]) stageGroups[key]={steps,members:[]};
+    const color=TEACHER_COLORS_LIST[teachers.indexOf(t)%TEACHER_COLORS_LIST.length];
+    const curStep=getActiveStepIdx(t)+1;
+    stageGroups[key].members.push({t,color,curStep});
+  });
+  const stageTimelineHtml=Object.values(stageGroups).map(({steps,members})=>{
+    const byStep={};
+    members.forEach(({t,color,curStep})=>{
+      if(!byStep[curStep]) byStep[curStep]=[];
+      byStep[curStep].push({name:t.name,color,id:t.id});
+    });
+    const dots=steps.map((name,i)=>{
+      const names=byStep[i]||[];
+      const isAny=names.length>0;
+      const done=members.some(m=>m.curStep>i);
+      const dotBg=isAny?'#FAC775':done?'#1D9E75':'#f5f4f0';
+      const dotBorder=(!isAny&&!done)?'border:1.5px solid #d1cfc8;':'';
+      const dotColor=isAny?'#633806':done?'#fff':'#9b9890';
+      const checkSvg='<svg width="11" height="11" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+      const dotInner=isAny?String(i+1):done?checkSvg:String(i+1);
+      const nameHtml=names.map(n=>`<div style="font-size:9px;font-weight:500;color:${n.color};white-space:nowrap;cursor:pointer" onclick="selectTeacher('${n.id}')">${esc(n.name)}</div>`).join('');
+      const lineColor=(done||isAny)?'#1D9E75':'#e0dfd8';
+      const line=i<steps.length-1?`<div style="height:2px;background:${lineColor};width:14px;margin-top:10px;flex-shrink:0;"></div>`:'';
+      return `<div style="display:flex;flex-direction:column;align-items:center;min-width:60px;max-width:72px;">
+        <div style="width:22px;height:22px;border-radius:50%;background:${dotBg};${dotBorder}display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;color:${dotColor};flex-shrink:0;">${dotInner}</div>
+        <div style="font-size:9px;color:${isAny?'#854F0B':done?'#4a9e7f':'#9b9890'};margin-top:3px;text-align:center;line-height:1.3;font-weight:${isAny?500:400}">${esc(name)}</div>
+        <div style="margin-top:3px;min-height:14px;">${nameHtml}</div>
+      </div>${line}`;
+    }).join('');
+    return `<div style="background:#fff;border:1px solid #e8e6e0;border-radius:10px;padding:12px 16px;margin-bottom:10px;overflow-x:auto;">
+      <div style="display:flex;align-items:flex-start;min-width:max-content;">${dots}</div>
+    </div>`;
+  }).join('')||'<div style="color:#9b9890;font-size:12px;padding:12px 0">진행 중인 선생님이 없습니다.</div>';
 
   // 최근 단계 변경 HTML
   const stepChangesHtml=stepChanges.length?stepChanges.map(l=>{
@@ -583,6 +647,12 @@ async function renderDashboard(){
       <div style="display:flex;gap:10px;flex-wrap:wrap">${statusCardsHtml}</div>
     </div>
 
+    <!-- 진행 단계 현황 -->
+    <div style="margin-bottom:28px">
+      <div style="font-size:12px;font-weight:600;color:#6b6960;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">진행 단계 현황</div>
+      ${stageTimelineHtml}
+    </div>
+
     <!-- 최근 단계 변경 -->
     <div style="margin-bottom:28px">
       <div style="font-size:12px;font-weight:600;color:#6b6960;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">최근 단계 변경</div>
@@ -604,11 +674,15 @@ async function renderDashboard(){
   renderDashboardCalendar(calEvents);
 }
 
-let _calYear=0,_calMonth=0,_calEvents=[];
+let _calYear=0,_calMonth=0,_calEvents=[],_calFilterId=null;
 function renderDashboardCalendar(events){
   _calEvents=events||[];
   const now=new Date();
   if(!_calYear){_calYear=now.getFullYear();_calMonth=now.getMonth();}
+  _drawCalendar();
+}
+function toggleCalFilter(tid){
+  _calFilterId=(_calFilterId===tid)?null:tid;
   _drawCalendar();
 }
 function _drawCalendar(){
@@ -622,12 +696,13 @@ function _drawCalendar(){
 
   // 범례
   const TEACHER_COLORS=['#1D9E75','#E24B4A','#2563eb','#854f0b','#7C3AED','#0891b2'];
-  const legendHtml=teachers.map((t,i)=>`<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#6b6960;margin-right:12px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TEACHER_COLORS[i%TEACHER_COLORS.length]}"></span>${esc(t.name)}</span>`).join('');
+  const legendHtml=teachers.map((t,i)=>{const c=TEACHER_COLORS[i%TEACHER_COLORS.length];const sel=_calFilterId===t.id;return`<span onclick="toggleCalFilter('${t.id}')" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:${sel?c:'#6b6960'};margin-right:12px;cursor:pointer;padding:2px 6px;border-radius:10px;background:${sel?c+'22':'transparent'};font-weight:${sel?600:400}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c}"></span>${esc(t.name)}</span>`}).join('');
 
   // 날짜별 이벤트 맵 (key: 'MM/DD' 또는 'D일')
   const evByDay={};
-  _calEvents.forEach(ev=>{
-    const d=ev.date.trim();
+  const filteredEvents=_calFilterId?_calEvents.filter(ev=>ev.teacherId===_calFilterId):_calEvents;
+  filteredEvents.forEach(ev=>{
+    const d=(ev.date||'').trim();
     // YYYY-MM-DD, YYYY/MM/DD, MM/DD 파싱
     const m4=d.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     const m3=d.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
@@ -649,7 +724,7 @@ function _drawCalendar(){
   for(let d=1;d<=daysInMonth;d++){
     const isToday=now.getFullYear()===year&&now.getMonth()===month&&now.getDate()===d;
     const evs=evByDay[d]||[];
-    const evPills=evs.slice(0,2).map(ev=>`<div style="font-size:9px;background:${ev.color}22;color:${ev.color};border-radius:3px;padding:1px 4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${esc(ev.teacher)}${ev.time?' '+ev.time:''}</div>`).join('');
+    const evPills=evs.slice(0,2).map(ev=>{const label=[esc(ev.teacher),ev.time?ev.time:'',ev.memo?esc(ev.memo):''].filter(Boolean).join(' ');const icon=ev.type==='todo'?'□ ':'';return`<div style="font-size:9px;background:${ev.color}22;color:${ev.color};border-radius:3px;padding:1px 4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${icon}${label}</div>`}).join('');
     const more=evs.length>2?`<div style="font-size:9px;color:#9b9890">+${evs.length-2}</div>`:'';
     cells+=`<div style="border-radius:6px;padding:5px 4px;min-height:52px;background:${isToday?'#1a1a18':'transparent'};${isToday?'':''}cursor:default;vertical-align:top;">
       <div style="font-size:12px;font-weight:${isToday?600:400};color:${isToday?'#fff':'#1a1a18'};text-align:center;line-height:1.4">${d}</div>
@@ -736,7 +811,7 @@ function renderMain(){
         <span class="step-del-btn" onclick="event.stopPropagation();deleteStep(${i})" title="단계 삭제">×</span>
       </div>
       <div class="sl">${esc(s)}${classLinks}</div>
-      ${(()=>{const _m=parseMemo(stepMemos[i]);const _disp=_m.date?_m.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,mo,d)=>`${parseInt(mo)}/${parseInt(d)}`):null;const _tmStyle='width:40px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';const _dtRow=(_m.date||_m.time)?`<div style="display:flex;gap:2px;align-items:center;margin-bottom:1px"><div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">${_disp||'날짜'}</span><input type="date" class="step-memo-date" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChange(this)" onblur="saveStepMemo(this)"></div>${_m.time?`<input class="step-memo-time" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="${_tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span onclick="expandStepTime(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;white-space:nowrap">＋ 시간</span>`}</div>`:`<span class="step-memo-add-date" onclick="expandStepDate(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block;margin-bottom:1px">＋ 날짜</span>`;const _txRow=_m.text?`<input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span class="step-memo-add-text" onclick="expandStepText(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block">＋ 메모</span>`;return`<div class="step-memo-wrap" onclick="event.stopPropagation()">${_dtRow}${_txRow}</div>`})()}
+      ${(()=>{const _m=parseMemo(stepMemos[i]);const _disp=_m.date?_m.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,mo,d)=>`${parseInt(mo)}/${parseInt(d)}`):null;const _tmStyle='width:40px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';const _dtRow=(_m.date||_m.time)?`<div style="display:flex;flex-direction:column;align-items:flex-start;margin-bottom:1px"><div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">${_disp||'날짜'}</span><input type="date" class="step-memo-date" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChange(this)" onblur="saveStepMemo(this)"></div>${_m.time?`<input class="step-memo-time" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="${_tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span onclick="expandStepTime(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer">＋ 시간</span>`}</div>`:`<span class="step-memo-add-date" onclick="expandStepDate(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block;margin-bottom:1px">＋ 날짜</span>`;const _txRow=_m.text?`<input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span class="step-memo-add-text" onclick="expandStepText(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block">＋ 메모</span>`;return`<div class="step-memo-wrap" onclick="event.stopPropagation()">${_dtRow}${_txRow}</div>`})()}
     </div>`;
   }).join('')+`<div class="step-add"><div class="step-add-circle" onclick="showAddStepModal()">＋</div></div>`;
 
@@ -744,13 +819,20 @@ function renderMain(){
     `<div class="warn-box"><span class="warn-icon">⚠️</span><div class="warn-text" contenteditable="true" onblur="saveWarnEdit(${i},this,'${t.id}')">${esc(w)}</div><span style="cursor:pointer;color:var(--text3);font-size:16px;margin-left:4px;flex-shrink:0;line-height:1" onclick="deleteWarn(${i})">×</span></div>`
   ).join('');
 
-  const todosHtml=currentTodos.map((td,i)=>
-    `<div class="todo">
+  const todosHtml=currentTodos.map((td,i)=>{
+    const _dtDisp=td.due_date?td.due_date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,mo,d)=>`${parseInt(mo)}/${parseInt(d)}`):'';
+    const _dtLabel=_dtDisp?(_dtDisp+(td.due_time?' '+td.due_time:'')):'';
+    return`<div class="todo">
       <div class="chk${td.done?' done':''}" onclick="toggleTodo('${td.id}',${!td.done})">${td.done?'✓':''}</div>
-      <div class="todo-text${td.done?' done':''}" contenteditable="true" onblur="saveTodoText('${td.id}',this)">${esc(td.text)}</div>
+      <div style="flex:1;min-width:0">
+        ${_dtLabel?`<div style="font-size:10px;color:var(--accent-text);margin-bottom:1px;display:flex;align-items:center;gap:4px">
+          <div style="position:relative;display:inline-block"><span style="pointer-events:none">${_dtLabel}</span><input type="date" value="${esc(td.due_date||'')}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="saveTodoDueDate('${td.id}',this,false)"></div>
+          ${td.due_time?`<input value="${esc(td.due_time)}" placeholder="hh:mm" style="width:38px;font-size:10px;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:0" onblur="saveTodoDueTime('${td.id}',this)" oninput="saveTodoDueTime('${td.id}',this)">`:`<span onclick="expandTodoTime('${td.id}',this)" style="font-size:10px;color:var(--text3);cursor:pointer">＋ 시간</span>`}
+        </div>`:`<div style="font-size:10px;color:var(--text3);margin-bottom:1px;display:flex;gap:4px"><div style="position:relative;display:inline-block"><span onclick="void(0)" style="cursor:pointer">＋ 날짜</span><input type="date" value="" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="saveTodoDueDate('${td.id}',this,true)"></div></div>`}
+        <div class="todo-text${td.done?' done':''}" contenteditable="true" onblur="saveTodoText('${td.id}',this)">${esc(td.text)}</div>
+      </div>
       <span class="todo-del" onclick="deleteTodo('${td.id}')">×</span>
-    </div>`
-  ).join('');
+    </div>`}).join('');
 
   const logsHtml=currentLogs.map(log=>
     `<div class="log">
@@ -875,13 +957,12 @@ function onStepDateChange(inp){
     const m=inp.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if(m)disp.textContent=`${parseInt(m[2])}/${parseInt(m[3])}`;
   }
-  inp.style.cssText='width:0;height:0;opacity:0;position:absolute;pointer-events:none';
   saveStepMemo(inp);
 }
 function expandStepDate(el,idx,tid){
   const tmStyle='width:40px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';
   const div=document.createElement('div');
-  div.style.cssText='display:flex;gap:2px;align-items:center;margin-bottom:1px';
+  div.style.cssText='display:flex;flex-direction:column;align-items:flex-start;margin-bottom:1px';
   div.innerHTML=`<div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">날짜</span><input type="date" class="step-memo-date" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChange(this)" onblur="saveStepMemo(this)"></div><span onclick="expandStepTime(this,${idx},'${tid}')" style="font-size:9px;color:var(--text3);cursor:pointer;white-space:nowrap">＋ 시간</span>`;
   el.replaceWith(div);
   const dateInp=div.querySelector('.step-memo-date');
@@ -1158,6 +1239,31 @@ async function saveTodoText(id,el){
   if(!text)return;
   await sb.from('todos').update({text}).eq('id',id);
   const todo=currentTodos.find(t=>t.id===id);if(todo)todo.text=text;showToast('저장됨');
+}
+async function saveTodoDueDate(id,inp,rerender){
+  const val=inp.value||null;
+  await sb.from('todos').update({due_date:val}).eq('id',id);
+  const todo=currentTodos.find(t=>t.id===id);
+  if(todo)todo.due_date=val;
+  if(rerender)renderDetail(currentTeacher);
+  else{
+    // 텍스트 업데이트
+    const disp=inp.previousElementSibling;
+    if(disp&&val){const m=val.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)disp.textContent=`${parseInt(m[2])}/${parseInt(m[3])}`+(todo.due_time?' '+todo.due_time:'');}
+  }
+}
+async function saveTodoDueTime(id,inp){
+  const val=inp.value.trim()||null;
+  await sb.from('todos').update({due_time:val}).eq('id',id);
+  const todo=currentTodos.find(t=>t.id===id);
+  if(todo)todo.due_time=val;
+}
+function expandTodoTime(id,el){
+  const inp=document.createElement('input');
+  inp.placeholder='hh:mm';inp.style.cssText='width:38px;font-size:10px;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:0';
+  inp.setAttribute('onblur',`saveTodoDueTime('${id}',this)`);
+  inp.setAttribute('oninput',`saveTodoDueTime('${id}',this)`);
+  el.replaceWith(inp);inp.focus();
 }
 async function deleteTodo(id){
   await sb.from('todos').delete().eq('id',id);
