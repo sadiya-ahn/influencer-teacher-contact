@@ -811,7 +811,7 @@ function renderMain(){
         <button class="tb-btn" onclick="document.execCommand('italic')" style="font-style:italic">I</button>
         <button class="tb-btn" onclick="document.execCommand('insertUnorderedList')">• 목록</button>
       </div>
-      <div class="note-editor" id="note-editor" contenteditable="true" data-placeholder="선생님 채널, 수업 방식, 협업 조건 등 자유롭게..." data-teacher-id="${t.id}" onblur="saveNotes(this)" oninput="scheduleNotesSave(this)">${t.notes_html||''}</div>
+      <div class="note-editor" id="note-editor" contenteditable="true" data-placeholder="선생님 채널, 수업 방식, 협업 조건 등 자유롭게..." data-teacher-id="${t.id}" >${t.notes_html||''}</div>
       ${warnsHtml}
       <div class="add-warn-btn" onclick="showAddWarnModal()">＋ 주의사항 추가</div>
     </div>
@@ -825,7 +825,7 @@ function renderMain(){
         </div>
       </div>
       <div id="recruit-section" style="display:none;margin-top:8px">
-        <div class="note-editor" id="recruit-editor" contenteditable="true" data-placeholder="미팅 일시, 어필 포인트, 확인할 것, 컨택 이력 등 자유롭게..." data-teacher-id="${t.id}" onblur="saveRecruitNotes(this)" oninput="scheduleRecruitNotesSave(this)">${t.recruit_html||''}</div>
+        <div class="note-editor" id="recruit-editor" contenteditable="true" data-placeholder="미팅 일시, 어필 포인트, 확인할 것, 컨택 이력 등 자유롭게..." data-teacher-id="${t.id}" >${t.recruit_html||''}</div>
       </div>
     </div>
     <div class="sec">
@@ -851,7 +851,7 @@ function renderMain(){
           <button onclick="savePerfNotes(document.getElementById('perf-editor'))" style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid var(--border2);background:#fff;cursor:pointer;color:var(--text2)">저장</button>
         </div>
       </div>
-      <div class="note-editor" id="perf-editor" contenteditable="true" data-placeholder="수강생 수, 매출, 재수강률, 특이사항 등..." data-teacher-id="${t.id}" onblur="savePerfNotes(this)" oninput="schedulePerfNotesSave(this)">${t.perf_html||''}</div>
+      <div class="note-editor" id="perf-editor" contenteditable="true" data-placeholder="수강생 수, 매출, 재수강률, 특이사항 등..." data-teacher-id="${t.id}" >${t.perf_html||''}</div>
     </div>
     <div class="sec" style="border-bottom:none">
       <div class="sec-title" style="cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between" onclick="toggleChangeLogSection('${t.id}')">
