@@ -90,7 +90,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
 .sec-title{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
 .sec-action{font-size:11px;color:var(--accent);cursor:pointer;font-weight:400;letter-spacing:0;text-transform:none}
 .sec-action:hover{text-decoration:underline}
-.flow-wrap{overflow-x:auto;padding-bottom:20px;padding-top:8px}
+.flow-wrap{overflow-x:auto;padding-bottom:20px;padding-top:8px;padding-right:48px}
 .flow{display:flex;align-items:flex-start;min-width:max-content;gap:0}
 .step{display:flex;flex-direction:column;align-items:center;position:relative;width:90px;cursor:pointer}
 .step:not(:last-child)::after{content:'';position:absolute;top:11px;left:50%;width:90px;height:2px;background:var(--border);z-index:0}
@@ -562,8 +562,7 @@ async function renderDashboard(){
   }
   function isAllDone(t){
     const steps=getSteps(t);
-    const last=getActiveStepIdx(t);
-    return steps.length>0 && last>=steps.length-1;
+    return steps.length>0 && (t.current_step||0)>=steps.length-1;
   }
   const activeTeachers=teachers.filter(t=>!isAllDone(t));
   const stageGroups={};
@@ -572,7 +571,7 @@ async function renderDashboard(){
     const key=JSON.stringify(steps);
     if(!stageGroups[key]) stageGroups[key]={steps,members:[]};
     const color=TEACHER_COLORS_LIST[teachers.indexOf(t)%TEACHER_COLORS_LIST.length];
-    const curStep=getActiveStepIdx(t)+1;
+    const curStep=t.current_step||0;
     stageGroups[key].members.push({t,color,curStep});
   });
   const stageTimelineHtml=Object.values(stageGroups).map(({steps,members})=>{
@@ -811,7 +810,7 @@ function renderMain(){
         <span class="step-del-btn" onclick="event.stopPropagation();deleteStep(${i})" title="단계 삭제">×</span>
       </div>
       <div class="sl">${esc(s)}${classLinks}</div>
-      ${(()=>{const _m=parseMemo(stepMemos[i]);const _disp=_m.date?_m.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,mo,d)=>`${parseInt(mo)}/${parseInt(d)}`):null;const _tmStyle='width:40px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';const _dtRow=(_m.date||_m.time)?`<div style="display:flex;flex-direction:column;align-items:flex-start;margin-bottom:1px"><div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">${_disp||'날짜'}</span><input type="date" class="step-memo-date" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChange(this)" onblur="saveStepMemo(this)"></div>${_m.time?`<input class="step-memo-time" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="${_tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span onclick="expandStepTime(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer">＋ 시간</span>`}</div>`:`<span class="step-memo-add-date" onclick="expandStepDate(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block;margin-bottom:1px">＋ 날짜</span>`;const _txRow=_m.text?`<input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span class="step-memo-add-text" onclick="expandStepText(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block">＋ 메모</span>`;return`<div class="step-memo-wrap" onclick="event.stopPropagation()">${_dtRow}${_txRow}</div>`})()}
+      ${(()=>{const _m=parseMemo(stepMemos[i]);const _disp=_m.date?_m.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,mo,d)=>`${parseInt(mo)}/${parseInt(d)}`):null;const _tmStyle='width:40px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';const _dtRow=(_m.date||_m.time)?`<div style="display:flex;flex-direction:column;align-items:center;margin-bottom:1px"><div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">${_disp||'날짜'}</span><input type="date" class="step-memo-date" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChange(this)" onblur="saveStepMemo(this)"></div>${_m.time?`<input class="step-memo-time" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="${_tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span onclick="expandStepTime(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer">＋ 시간</span>`}</div>`:`<span class="step-memo-add-date" onclick="expandStepDate(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block;margin-bottom:1px">＋ 날짜</span>`;const _txRow=_m.text?`<input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span class="step-memo-add-text" onclick="expandStepText(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block">＋ 메모</span>`;return`<div class="step-memo-wrap" onclick="event.stopPropagation()" style="display:flex;flex-direction:column;align-items:center;width:100%">${_dtRow}${_txRow}</div>`})()}
     </div>`;
   }).join('')+`<div class="step-add"><div class="step-add-circle" onclick="showAddStepModal()">＋</div></div>`;
 
@@ -962,7 +961,7 @@ function onStepDateChange(inp){
 function expandStepDate(el,idx,tid){
   const tmStyle='width:40px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';
   const div=document.createElement('div');
-  div.style.cssText='display:flex;flex-direction:column;align-items:flex-start;margin-bottom:1px';
+  div.style.cssText='display:flex;flex-direction:column;align-items:center;margin-bottom:1px';
   div.innerHTML=`<div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">날짜</span><input type="date" class="step-memo-date" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChange(this)" onblur="saveStepMemo(this)"></div><span onclick="expandStepTime(this,${idx},'${tid}')" style="font-size:9px;color:var(--text3);cursor:pointer;white-space:nowrap">＋ 시간</span>`;
   el.replaceWith(div);
   const dateInp=div.querySelector('.step-memo-date');
