@@ -680,6 +680,51 @@ function renderDashboardCalendar(events){
   if(!_calYear){_calYear=now.getFullYear();_calMonth=now.getMonth();}
   _drawCalendar();
 }
+function showCalMore(key, day){
+  // key: "YYYY-M-D"
+  const [y,m,d] = key.split('-').map(Number);
+  const evs = (_calFilterId ? _calEvents.filter(ev=>ev.teacherId===_calFilterId) : _calEvents).filter(ev=>{
+    const dt = ev.date||'';
+    const m4=dt.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const m3=dt.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+    const m2=dt.match(/^(\d{1,2})\/(\d{1,2})$/);
+    let ey,em,ed;
+    if(m4){ey=parseInt(m4[1]);em=parseInt(m4[2]);ed=parseInt(m4[3]);}
+    else if(m3){ey=parseInt(m3[1]);em=parseInt(m3[2]);ed=parseInt(m3[3]);}
+    else if(m2){ey=new Date().getFullYear();em=parseInt(m2[1]);ed=parseInt(m2[2]);}
+    return ey===y && em===m && ed===d;
+  });
+
+  const existing = document.getElementById('cal-more-popup');
+  if(existing) existing.remove();
+
+  const popup = document.createElement('div');
+  popup.id = 'cal-more-popup';
+  popup.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid #e8e6e0;border-radius:12px;padding:16px;min-width:240px;max-width:320px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.12)';
+  popup.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <span style="font-size:13px;font-weight:600;color:#1a1a18">${y}년 ${m}월 ${d}일</span>
+      <button onclick="document.getElementById('cal-more-popup').remove()" style="background:none;border:none;cursor:pointer;font-size:16px;color:#9b9890;padding:0 2px">×</button>
+    </div>
+    ${evs.map(ev=>`<div style="display:flex;align-items:flex-start;gap:6px;padding:5px 0;border-bottom:1px solid #f0efe8">
+      <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${ev.color};flex-shrink:0;margin-top:3px"></span>
+      <div>
+        <div style="font-size:12px;font-weight:500;color:#1a1a18">${ev.teacher}${ev.time?' '+ev.time:''}</div>
+        <div style="font-size:11px;color:#6b6960">${ev.memo||''}</div>
+      </div>
+    </div>`).join('')}
+  `;
+
+  document.body.appendChild(popup);
+
+  // 바깥 클릭 시 닫기
+  setTimeout(()=>{
+    document.addEventListener('click', function handler(e){
+      if(!popup.contains(e.target)){popup.remove();document.removeEventListener('click',handler);}
+    });
+  }, 100);
+}
+
 function toggleCalFilter(tid){
   _calFilterId=(_calFilterId===tid)?null:tid;
   _drawCalendar();
@@ -724,7 +769,9 @@ function _drawCalendar(){
     const isToday=now.getFullYear()===year&&now.getMonth()===month&&now.getDate()===d;
     const evs=evByDay[d]||[];
     const evPills=evs.slice(0,2).map(ev=>{const label=[esc(ev.teacher),ev.time?ev.time:'',ev.memo?esc(ev.memo):''].filter(Boolean).join(' ');const icon=ev.type==='todo'?'□ ':'';return`<div style="font-size:9px;background:${ev.color}22;color:${ev.color};border-radius:3px;padding:1px 4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${icon}${label}</div>`}).join('');
-    const more=evs.length>2?`<div style="font-size:9px;color:#9b9890">+${evs.length-2}</div>`:'';
+    const moreEvs=evs.slice(2);
+    const moreKey=`${year}-${month+1}-${d}`;
+    const more=moreEvs.length?`<div onclick="showCalMore('${moreKey}',${d})" style="font-size:9px;color:#9b9890;cursor:pointer;padding:1px 2px;border-radius:3px;" onmouseover="this.style.background='rgba(0,0,0,0.06)'" onmouseout="this.style.background='transparent'">+${moreEvs.length}</div>`:'';
     cells+=`<div style="border-radius:6px;padding:5px 4px;min-height:52px;background:${isToday?'#1a1a18':'transparent'};${isToday?'':''}cursor:default;vertical-align:top;">
       <div style="font-size:12px;font-weight:${isToday?600:400};color:${isToday?'#fff':'#1a1a18'};text-align:center;line-height:1.4">${d}</div>
       ${evPills}${more}
