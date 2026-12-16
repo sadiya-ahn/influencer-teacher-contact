@@ -512,6 +512,22 @@ async function renderDashboard(){
     }
   });
 
+  // 캘린더용 메모 이벤트 수집
+  const calEvents=[];
+  const TEACHER_COLORS=['#1D9E75','#E24B4A','#2563eb','#854f0b','#7C3AED','#0891b2'];
+  teachers.forEach((t,ti)=>{
+    const color=TEACHER_COLORS[ti%TEACHER_COLORS.length];
+    const steps=DEFAULT_STEPS;
+    const memos=t.step_memos||[];
+    memos.forEach((m,mi)=>{
+      const p=typeof m==='object'?m:{date:'',time:'',text:typeof m==='string'?m:''};
+      if(p.date){
+        const stepName=steps[mi]||('단계'+(mi+1));
+        calEvents.push({date:p.date,time:p.time,text:p.text,teacher:t.name,step:stepName,color});
+      }
+    });
+  });
+
   // 상태 카드 HTML
   const statusCardsHtml=APP_STATUSES.map(s=>{
     const cnt=statusCount[s.name]||0;
@@ -573,12 +589,81 @@ async function renderDashboard(){
       <div style="background:#fff;border:1px solid #e8e6e0;border-radius:10px;padding:4px 16px">${stepChangesHtml}</div>
     </div>
 
+    <!-- 캘린더 -->
+    <div style="margin-bottom:28px" id="dash-cal-wrap">
+      <div style="font-size:12px;font-weight:600;color:#6b6960;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">캘린더</div>
+      <div style="background:#fff;border:1px solid #e8e6e0;border-radius:10px;padding:16px" id="dash-cal"></div>
+    </div>
+
     <!-- 선생님별 할 일 -->
     <div>
       <div style="font-size:12px;font-weight:600;color:#6b6960;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">선생님별 할 일</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">${todoCardsHtml}</div>
     </div>
   </div>`;
+  renderDashboardCalendar(calEvents);
+}
+
+let _calYear=0,_calMonth=0,_calEvents=[];
+function renderDashboardCalendar(events){
+  _calEvents=events||[];
+  const now=new Date();
+  if(!_calYear){_calYear=now.getFullYear();_calMonth=now.getMonth();}
+  _drawCalendar();
+}
+function _drawCalendar(){
+  const wrap=document.getElementById('dash-cal');
+  if(!wrap)return;
+  const year=_calYear,month=_calMonth;
+  const now=new Date();
+  const firstDay=new Date(year,month,1).getDay();
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const monthLabel=`${year}년 ${month+1}월`;
+
+  // 범례
+  const TEACHER_COLORS=['#1D9E75','#E24B4A','#2563eb','#854f0b','#7C3AED','#0891b2'];
+  const legendHtml=teachers.map((t,i)=>`<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#6b6960;margin-right:12px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TEACHER_COLORS[i%TEACHER_COLORS.length]}"></span>${esc(t.name)}</span>`).join('');
+
+  // 날짜별 이벤트 맵 (key: 'MM/DD' 또는 'D일')
+  const evByDay={};
+  _calEvents.forEach(ev=>{
+    const d=ev.date.trim();
+    // MM/DD 파싱
+    const m2=d.match(/^(\d{1,2})\/(\d{1,2})$/);
+    if(m2){
+      const em=parseInt(m2[1])-1,ed=parseInt(m2[2]);
+      if(em===month){
+        if(!evByDay[ed])evByDay[ed]=[];
+        evByDay[ed].push(ev);
+      }
+    }
+  });
+
+  let cells='';
+  const DOW=['일','월','화','수','목','금','토'];
+  cells+=DOW.map(d=>`<div style="font-size:11px;color:#9b9890;text-align:center;padding:6px 0;font-weight:500;">${d}</div>`).join('');
+  for(let i=0;i<firstDay;i++) cells+=`<div></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const isToday=now.getFullYear()===year&&now.getMonth()===month&&now.getDate()===d;
+    const evs=evByDay[d]||[];
+    const evPills=evs.slice(0,2).map(ev=>`<div style="font-size:9px;background:${ev.color}22;color:${ev.color};border-radius:3px;padding:1px 4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${esc(ev.teacher)}${ev.time?' '+ev.time:''}</div>`).join('');
+    const more=evs.length>2?`<div style="font-size:9px;color:#9b9890">+${evs.length-2}</div>`:'';
+    cells+=`<div style="border-radius:6px;padding:5px 4px;min-height:52px;background:${isToday?'#1a1a18':'transparent'};${isToday?'':''}cursor:default;vertical-align:top;">
+      <div style="font-size:12px;font-weight:${isToday?600:400};color:${isToday?'#fff':'#1a1a18'};text-align:center;line-height:1.4">${d}</div>
+      ${evPills}${more}
+    </div>`;
+  }
+
+  wrap.innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div style="font-size:14px;font-weight:600;color:#1a1a18">${monthLabel}</div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div style="display:flex;flex-wrap:wrap;gap:0">${legendHtml}</div>
+        <button onclick="_calMonth--;if(_calMonth<0){_calMonth=11;_calYear--;}_drawCalendar()" style="padding:3px 10px;font-size:12px;border-radius:6px;border:1px solid #e8e6e0;background:#fff;cursor:pointer">◀</button>
+        <button onclick="_calMonth++;if(_calMonth>11){_calMonth=0;_calYear++;}_drawCalendar()" style="padding:3px 10px;font-size:12px;border-radius:6px;border:1px solid #e8e6e0;background:#fff;cursor:pointer">▶</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">${cells}</div>`;
 }
 
 function formatSavedAt(){const n=new Date();return n.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'에 저장됨';}
@@ -648,7 +733,13 @@ function renderMain(){
         <span class="step-del-btn" onclick="event.stopPropagation();deleteStep(${i})" title="단계 삭제">×</span>
       </div>
       <div class="sl">${esc(s)}${classLinks}</div>
-      <input class="step-memo-input" value="${esc(stepMemos[i]||'')}" data-teacher-id="${t.id}" data-step-idx="${i}" onclick="event.stopPropagation()" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">
+      <div class="step-memo-wrap" onclick="event.stopPropagation()">
+        <div style="display:flex;gap:4px;margin-bottom:3px">
+          <input class="step-memo-date" placeholder="MM/DD" value="${esc(parseMemo(stepMemos[i]).date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="width:52px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--accent-text);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">
+          <input class="step-memo-time" placeholder="hh:mm" value="${esc(parseMemo(stepMemos[i]).time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="width:44px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">
+        </div>
+        <input class="step-memo-input" value="${esc(parseMemo(stepMemos[i]).text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">
+      </div>
     </div>`;
   }).join('')+`<div class="step-add"><div class="step-add-circle" onclick="showAddStepModal()">＋</div></div>`;
 
@@ -761,12 +852,25 @@ function renderMain(){
 }
 
 let _stepMemoTimers={};
+function parseMemo(v){
+  if(!v)return{date:'',time:'',text:''};
+  if(typeof v==='object')return{date:v.date||'',time:v.time||'',text:v.text||''};
+  return{date:'',time:'',text:v};
+}
+function collectStepMemo(idx){
+  const wrap=document.querySelector(`.step-memo-wrap [data-step-idx="${idx}"].step-memo-date`);
+  if(!wrap)return null;
+  const dateEl=document.querySelector(`.step-memo-date[data-step-idx="${idx}"]`);
+  const timeEl=document.querySelector(`.step-memo-time[data-step-idx="${idx}"]`);
+  const textEl=document.querySelector(`.step-memo-input[data-step-idx="${idx}"]`);
+  return{date:(dateEl?dateEl.value:'').trim(),time:(timeEl?timeEl.value:'').trim(),text:(textEl?textEl.value:'').trim()};
+}
 async function saveStepMemo(el){
   const tid=el.dataset.teacherId;const idx=parseInt(el.dataset.stepIdx);
   if(!currentTeacher||currentTeacher.id!==tid)return;
   const memos=[...(currentTeacher.step_memos||[])];
-  while(memos.length<=idx)memos.push('');
-  memos[idx]=el.value;
+  while(memos.length<=idx)memos.push({date:'',time:'',text:''});
+  memos[idx]=collectStepMemo(idx)||{date:'',time:'',text:el.value};
   await updateTeacher({step_memos:memos});
 }
 function scheduleStepMemoSave(el){
