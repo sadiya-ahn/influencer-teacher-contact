@@ -1384,7 +1384,7 @@ async function saveTodoDueDate(id,inp,rerender){
   await sb.from('todos').update({due_date:val}).eq('id',id);
   const todo=currentTodos.find(t=>t.id===id);
   if(todo)todo.due_date=val;
-  if(rerender)renderDetail(currentTeacher);
+  if(rerender)renderMain();
   else{
     // 텍스트 업데이트
     const disp=inp.previousElementSibling;
