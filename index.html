@@ -733,13 +733,7 @@ function renderMain(){
         <span class="step-del-btn" onclick="event.stopPropagation();deleteStep(${i})" title="단계 삭제">×</span>
       </div>
       <div class="sl">${esc(s)}${classLinks}</div>
-      <div class="step-memo-wrap" onclick="event.stopPropagation()">
-        <div style="display:flex;gap:4px;margin-bottom:3px">
-          <input class="step-memo-date" placeholder="MM/DD" value="${esc(parseMemo(stepMemos[i]).date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="width:52px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--accent-text);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">
-          <input class="step-memo-time" placeholder="hh:mm" value="${esc(parseMemo(stepMemos[i]).time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="width:44px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">
-        </div>
-        <input class="step-memo-input" value="${esc(parseMemo(stepMemos[i]).text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">
-      </div>
+      ${(()=>{const _m=parseMemo(stepMemos[i]);const _hv=_m.date||_m.time||_m.text;return`<div class="step-memo-wrap" onclick="event.stopPropagation()">${_hv?`<div style="display:flex;gap:4px;margin-bottom:3px"><input class="step-memo-date" placeholder="MM/DD" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="width:52px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--accent-text);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"><input class="step-memo-time" placeholder="hh:mm" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="width:44px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"></div><input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">` : `<span class="step-memo-add" onclick="expandStepMemo(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;padding:2px 0;display:inline-block">＋ 메모</span>`}</div>`})()}
     </div>`;
   }).join('')+`<div class="step-add"><div class="step-add-circle" onclick="showAddStepModal()">＋</div></div>`;
 
@@ -868,6 +862,11 @@ function renderMain(){
 }
 
 let _stepMemoTimers={};
+function expandStepMemo(el,idx,tid){
+  const wrap=el.parentElement;
+  wrap.innerHTML=`<div style="display:flex;gap:4px;margin-bottom:3px"><input class="step-memo-date" placeholder="MM/DD" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="width:52px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--accent-text);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"><input class="step-memo-time" placeholder="hh:mm" value="" data-teacher-id="${tid}" data-step-idx="${idx}" style="width:44px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)"></div><input class="step-memo-input" value="" data-teacher-id="${tid}" data-step-idx="${idx}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`;
+  wrap.querySelector('.step-memo-date').focus();
+}
 function parseMemo(v){
   if(!v)return{date:'',time:'',text:''};
   if(typeof v==='object')return{date:v.date||'',time:v.time||'',text:v.text||''};
