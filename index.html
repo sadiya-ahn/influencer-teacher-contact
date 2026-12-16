@@ -518,17 +518,15 @@ async function renderDashboard(){
   teachers.forEach((t,ti)=>{
     const color=TEACHER_COLORS[ti%TEACHER_COLORS.length];
     const steps=DEFAULT_STEPS;
-    const memos=t.step_memos||[];
-    memos.forEach((m,mi)=>{
-      const p=typeof m==='object'?m:{date:'',time:'',text:typeof m==='string'?m:''};
-      if(p.date){
-        const stepName=steps[mi]||('단계'+(mi+1));
-        const parts=[t.name];
-        if(p.time)parts.push(p.time);
-        parts.push(stepName);
-        if(p.text)parts.push(p.text);
-        calEvents.push({date:p.date,time:p.time,memo:stepName+(p.text?' '+p.text:''),teacher:t.name,teacherId:t.id,step:stepName,color,type:'step'});
-      }
+    const rawMemos=t.step_memos||[];
+    rawMemos.forEach((raw,mi)=>{
+      const stepName=steps[mi]||('단계'+(mi+1));
+      const arr=parseMemos(rawMemos,mi);
+      arr.forEach(p=>{
+        if(p.date){
+          calEvents.push({date:p.date,time:p.time,memo:stepName+(p.text?' '+p.text:''),teacher:t.name,teacherId:t.id,step:stepName,color,type:'step'});
+        }
+      });
     });
     // 할 일 중 due_date 있는 것
     const todos=allTodos.filter(td=>td.teacher_id===t.id&&td.due_date);
@@ -726,7 +724,8 @@ function showCalMore(key, day){
 }
 
 function toggleCalFilter(tid){
-  _calFilterId=(_calFilterId===tid)?null:tid;
+  if(tid===null){_calFilterId=null;}
+  else{_calFilterId=(_calFilterId===tid)?null:tid;}
   _drawCalendar();
 }
 function _drawCalendar(){
@@ -740,7 +739,8 @@ function _drawCalendar(){
 
   // 범례
   const TEACHER_COLORS=['#1D9E75','#E24B4A','#2563eb','#854f0b','#7C3AED','#0891b2'];
-  const legendHtml=teachers.map((t,i)=>{const c=TEACHER_COLORS[i%TEACHER_COLORS.length];const sel=_calFilterId===t.id;return`<span onclick="toggleCalFilter('${t.id}')" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:${sel?c:'#6b6960'};margin-right:12px;cursor:pointer;padding:2px 6px;border-radius:10px;background:${sel?c+'22':'transparent'};font-weight:${sel?600:400}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c}"></span>${esc(t.name)}</span>`}).join('');
+  const allBtn=`<span onclick="toggleCalFilter(null)" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:${_calFilterId===null?'#1a1a18':'#6b6960'};margin-right:12px;cursor:pointer;padding:2px 6px;border-radius:10px;background:${_calFilterId===null?'rgba(0,0,0,0.08)':'transparent'};font-weight:${_calFilterId===null?600:400}">전체</span>`;
+  const legendHtml=allBtn+teachers.map((t,i)=>{const c=TEACHER_COLORS[i%TEACHER_COLORS.length];const sel=_calFilterId===t.id;return`<span onclick="toggleCalFilter('${t.id}')" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:${sel?c:'#6b6960'};margin-right:12px;cursor:pointer;padding:2px 6px;border-radius:10px;background:${sel?c+'22':'transparent'};font-weight:${sel?600:400}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c}"></span>${esc(t.name)}</span>`}).join('');
 
   // 날짜별 이벤트 맵 (key: 'MM/DD' 또는 'D일')
   const evByDay={};
