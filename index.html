@@ -810,7 +810,25 @@ function renderMain(){
         <span class="step-del-btn" onclick="event.stopPropagation();deleteStep(${i})" title="단계 삭제">×</span>
       </div>
       <div class="sl">${esc(s)}${classLinks}</div>
-      ${(()=>{const _m=parseMemo(stepMemos[i]);const _disp=_m.date?_m.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,mo,d)=>`${parseInt(mo)}/${parseInt(d)}`):null;const _tmStyle='width:40px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:1px 2px';const _dtRow=(_m.date||_m.time)?`<div style="display:flex;flex-direction:column;align-items:center;margin-bottom:1px"><div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">${_disp||'날짜'}</span><input type="date" class="step-memo-date" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChange(this)" onblur="saveStepMemo(this)"></div>${_m.time?`<input class="step-memo-time" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" style="${_tmStyle}" onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span onclick="expandStepTime(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer">＋ 시간</span>`}</div>`:`<span class="step-memo-add-date" onclick="expandStepDate(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block;margin-bottom:1px">＋ 날짜</span>`;const _txRow=_m.text?`<input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" placeholder="메모..." onblur="saveStepMemo(this)" oninput="scheduleStepMemoSave(this)">`:`<span class="step-memo-add-text" onclick="expandStepText(this,${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;display:block">＋ 메모</span>`;return`<div class="step-memo-wrap" onclick="event.stopPropagation()" style="display:flex;flex-direction:column;align-items:center;width:100%">${_dtRow}${_txRow}</div>`})()}
+      ${(()=>{
+        const _memos=parseMemos(stepMemos,i);
+        const _memoItems=_memos.map((_m,_mi)=>{
+          const _disp=_m.date?_m.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,mo,d)=>`${parseInt(mo)}/${parseInt(d)}`):'';
+          const _tmStyle='width:36px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:0';
+          return `<div style="display:flex;flex-direction:column;align-items:center;border-bottom:1px solid var(--border);padding:2px 0;margin-bottom:2px;position:relative">
+            <span onclick="deleteStepMemoItem(${i},${_mi},'${t.id}')" style="position:absolute;top:0;right:-2px;font-size:9px;color:var(--text3);cursor:pointer;opacity:0.5;line-height:1">x</span>
+            <div style="display:flex;align-items:center;gap:3px">
+              <div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">${_disp||'날짜'}</span><input type="date" class="step-memo-date" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" data-memo-idx="${_mi}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChangeMulti(this)" onblur="saveStepMemoMulti(this)"></div>
+              ${_m.time?`<input class="step-memo-time" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" data-memo-idx="${_mi}" style="${_tmStyle}" onblur="saveStepMemoMulti(this)" oninput="saveStepMemoMulti(this)">`:`<span onclick="expandStepTimeMulti(this,${i},${_mi},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer">+시간</span>`}
+            </div>
+            ${_m.text?`<input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" data-memo-idx="${_mi}" placeholder="메모..." style="font-size:9px;text-align:center;width:100%;border:none;border-bottom:1px solid transparent;background:transparent;outline:none;padding:1px 2px;color:var(--text2)" onblur="saveStepMemoMulti(this)" oninput="saveStepMemoMulti(this)">`:`<span onclick="expandStepTextMulti(this,${i},${_mi},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer">+메모</span>`}
+          </div>`;
+        }).join('');
+        return `<div class="step-memo-wrap" onclick="event.stopPropagation()" style="display:flex;flex-direction:column;align-items:center;width:100%;margin-top:2px">
+          ${_memoItems}
+          <span onclick="addStepMemoItem(${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;margin-top:2px">+추가</span>
+        </div>`;
+      })()}
     </div>`;
   }).join('')+`<div class="step-add"><div class="step-add-circle" onclick="showAddStepModal()">＋</div></div>`;
 
@@ -1010,10 +1028,19 @@ function toISODate(s){
   if(m2)return`${new Date().getFullYear()}-${m2[1].padStart(2,'0')}-${m2[2].padStart(2,'0')}`;
   return s;
 }
-function parseMemo(v){
+function parseMemoItem(v){
   if(!v)return{date:'',time:'',text:''};
+  if(Array.isArray(v))return{date:'',time:'',text:''};
   if(typeof v==='object')return{date:toISODate(v.date||''),time:v.time||'',text:v.text||''};
-  return{date:'',time:'',text:v};
+  return{date:'',time:'',text:String(v)};
+}
+function parseMemo(v){return parseMemoItem(v);}
+// 단계 i의 메모 배열 반환 (하위 호환)
+function parseMemos(stepMemos, i){
+  const raw=stepMemos?stepMemos[i]:undefined;
+  if(!raw||raw===null||(typeof raw==='string'&&!raw.trim()))return[];
+  if(Array.isArray(raw))return raw.map(parseMemoItem);
+  return[parseMemoItem(raw)];
 }
 function collectStepMemo(idx){
   const wrap=document.querySelector(`.step-memo-wrap [data-step-idx="${idx}"].step-memo-date`);
@@ -1035,6 +1062,72 @@ function scheduleStepMemoSave(el){
   const idx=el.dataset.stepIdx;
   if(_stepMemoTimers[idx])clearTimeout(_stepMemoTimers[idx]);
   _stepMemoTimers[idx]=setTimeout(()=>saveStepMemo(el),3000);
+}
+
+// ── 다중 메모 함수 ──────────────────────────────────────
+function collectStepMemoMulti(stepIdx,memoIdx){
+  const dateEl=document.querySelector(`.step-memo-date[data-step-idx="${stepIdx}"][data-memo-idx="${memoIdx}"]`);
+  const timeEl=document.querySelector(`.step-memo-time[data-step-idx="${stepIdx}"][data-memo-idx="${memoIdx}"]`);
+  const textEl=document.querySelector(`.step-memo-input[data-step-idx="${stepIdx}"][data-memo-idx="${memoIdx}"]`);
+  return{date:(dateEl?dateEl.value:'').trim(),time:(timeEl?timeEl.value:'').trim(),text:(textEl?textEl.value:'').trim()};
+}
+async function saveStepMemoMulti(el){
+  const tid=el.dataset.teacherId;
+  const stepIdx=parseInt(el.dataset.stepIdx);
+  const memoIdx=parseInt(el.dataset.memoIdx);
+  if(!currentTeacher||currentTeacher.id!==tid)return;
+  const rawMemos=[...(currentTeacher.step_memos||[])];
+  while(rawMemos.length<=stepIdx)rawMemos.push([]);
+  let arr=parseMemos(rawMemos,stepIdx);
+  while(arr.length<=memoIdx)arr.push({date:'',time:'',text:''});
+  arr[memoIdx]=collectStepMemoMulti(stepIdx,memoIdx);
+  rawMemos[stepIdx]=arr;
+  await updateTeacher({step_memos:rawMemos});
+}
+function onStepDateChangeMulti(inp){
+  const disp=inp.previousElementSibling;
+  if(disp&&inp.value){
+    const m=inp.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if(m)disp.textContent=`${parseInt(m[2])}/${parseInt(m[3])}`;
+  }
+  saveStepMemoMulti(inp);
+}
+function expandStepTimeMulti(el,stepIdx,memoIdx,tid){
+  const inp=document.createElement('input');
+  inp.className='step-memo-time';inp.placeholder='hh:mm';inp.value='';
+  inp.dataset.teacherId=tid;inp.dataset.stepIdx=stepIdx;inp.dataset.memoIdx=memoIdx;
+  inp.style.cssText='width:36px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:0';
+  inp.setAttribute('onblur','saveStepMemoMulti(this)');
+  inp.setAttribute('oninput','saveStepMemoMulti(this)');
+  el.replaceWith(inp);inp.focus();
+}
+function expandStepTextMulti(el,stepIdx,memoIdx,tid){
+  const inp=document.createElement('input');
+  inp.className='step-memo-input';inp.placeholder='메모...';inp.value='';
+  inp.dataset.teacherId=tid;inp.dataset.stepIdx=stepIdx;inp.dataset.memoIdx=memoIdx;
+  inp.style.cssText='font-size:9px;text-align:center;width:100%;border:none;border-bottom:1px solid transparent;background:transparent;outline:none;padding:1px 2px;color:var(--text2)';
+  inp.setAttribute('onblur','saveStepMemoMulti(this)');
+  inp.setAttribute('oninput','saveStepMemoMulti(this)');
+  el.replaceWith(inp);inp.focus();
+}
+async function addStepMemoItem(stepIdx,tid){
+  if(!currentTeacher||currentTeacher.id!==tid)return;
+  const rawMemos=[...(currentTeacher.step_memos||[])];
+  while(rawMemos.length<=stepIdx)rawMemos.push([]);
+  let arr=parseMemos(rawMemos,stepIdx);
+  arr.push({date:'',time:'',text:''});
+  rawMemos[stepIdx]=arr;
+  await updateTeacher({step_memos:rawMemos});
+  renderMain();
+}
+async function deleteStepMemoItem(stepIdx,memoIdx,tid){
+  if(!currentTeacher||currentTeacher.id!==tid)return;
+  const rawMemos=[...(currentTeacher.step_memos||[])];
+  let arr=parseMemos(rawMemos,stepIdx);
+  arr.splice(memoIdx,1);
+  rawMemos[stepIdx]=arr;
+  await updateTeacher({step_memos:rawMemos});
+  renderMain();
 }
 
 let _perfSaveTimer=null;
