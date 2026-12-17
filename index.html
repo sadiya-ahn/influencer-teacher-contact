@@ -1244,49 +1244,47 @@ function toggleRecruitSection(){
 
 let _recruitSaveTimer=null;
 function handleNoteEditorKey(e){
+  if(e.key===' '){
+    // '-' 뒤에 Space → 불릿으로 변환 (노션 스타일)
+    const sel=window.getSelection();
+    if(!sel.rangeCount)return;
+    const range=sel.getRangeAt(0);
+    const node=range.startContainer;
+    if(node.nodeType!==3)return;
+    const cursorPos=range.startOffset;
+    const text=node.textContent;
+    const lineStart=text.lastIndexOf('\n',cursorPos-1)+1;
+    const beforeCursor=text.slice(lineStart,cursorPos);
+    if(beforeCursor==='-'){
+      e.preventDefault();
+      node.textContent=text.slice(0,lineStart)+'\u2022 '+text.slice(cursorPos);
+      const newRange=document.createRange();
+      newRange.setStart(node,lineStart+2);
+      newRange.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(newRange);
+    }
+    return;
+  }
   if(e.key==='Enter'){
     const sel=window.getSelection();
     if(!sel.rangeCount)return;
     const range=sel.getRangeAt(0);
     const node=range.startContainer;
-    const lineText=node.nodeType===3?node.textContent:'';
+    if(node.nodeType!==3)return;
     const cursorPos=range.startOffset;
-    const lineStart=lineText.lastIndexOf('\n',cursorPos-1)+1;
-    const beforeCursor=lineText.slice(lineStart,cursorPos);
-    if(beforeCursor.match(/^-\s*/)){
+    const text=node.textContent;
+    const lineStart=text.lastIndexOf('\n',cursorPos-1)+1;
+    const beforeCursor=text.slice(lineStart,cursorPos);
+    if(beforeCursor.startsWith('\u2022')){
       e.preventDefault();
       document.execCommand('insertText',false,'\n\u2022 ');
-      return;
     }
-    if(beforeCursor.startsWith('\u2022 ')||beforeCursor.match(/^\u2022\s*/)){
-      e.preventDefault();
-      document.execCommand('insertText',false,'\n\u2022 ');
-      return;
-    }
+    return;
   }
   if(e.key==='Tab'){
     e.preventDefault();
-    if(e.shiftKey){
-      const sel=window.getSelection();
-      if(!sel.rangeCount)return;
-      const range=sel.getRangeAt(0);
-      const node=range.startContainer;
-      if(node.nodeType===3){
-        const pos=range.startOffset;
-        const text=node.textContent;
-        const lineStart=text.lastIndexOf('\n',pos-1)+1;
-        if(text.slice(lineStart,lineStart+2)==='  '){
-          node.textContent=text.slice(0,lineStart)+text.slice(lineStart+2);
-          const newRange=document.createRange();
-          newRange.setStart(node,Math.max(lineStart,pos-2));
-          newRange.collapse(true);
-          sel.removeAllRanges();
-          sel.addRange(newRange);
-        }
-      }
-    } else {
-      document.execCommand('insertText',false,'  ');
-    }
+    document.execCommand('insertText',false,e.shiftKey?'':'\u00a0\u00a0\u00a0\u00a0');
   }
 }
 
