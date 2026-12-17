@@ -1012,7 +1012,7 @@ function renderMain(){
         </div>
       </div>
       <div id="recruit-section" style="display:none;margin-top:8px">
-        <div class="note-editor" id="recruit-editor" contenteditable="true" data-placeholder="미팅 일시, 어필 포인트, 확인할 것, 컨택 이력 등 자유롭게..." data-teacher-id="${t.id}" >${t.recruit_html||''}</div>
+        <div class="note-editor" id="recruit-editor" contenteditable="true" data-placeholder="미팅 일시, 어필 포인트, 확인할 것, 컨택 이력 등 자유롭게..." data-teacher-id="${t.id}" onkeydown="handleNoteEditorKey(event)">${t.recruit_html||''}</div>
       </div>
     </div>
     <div class="sec">
@@ -1243,6 +1243,69 @@ function toggleRecruitSection(){
 }
 
 let _recruitSaveTimer=null;
+function handleNoteEditorKey(e){
+  if(e.key==='Enter'){
+    // 현재 줄이 '- '로 시작하면 불릿 목록으로 변환
+    const sel=window.getSelection();
+    if(!sel.rangeCount)return;
+    const range=sel.getRangeAt(0);
+    const node=range.startContainer;
+    const lineText=node.nodeType===3?node.textContent:'';
+    const cursorPos=range.startOffset;
+    const lineStart=lineText.lastIndexOf('
+',cursorPos-1)+1;
+    const beforeCursor=lineText.slice(lineStart,cursorPos);
+    if(beforeCursor.match(/^-\s*/)){
+      e.preventDefault();
+      // 현재 텍스트에서 '- ' 를 '• '로 교체
+      const newText=lineText.slice(0,lineStart)+'• '+lineText.slice(beforeCursor.length+lineStart,cursorPos)+'
+• '+lineText.slice(cursorPos);
+      node.textContent=newText;
+      // 커서 위치 조정
+      const newPos=lineStart+beforeCursor.length+2;
+      const newRange=document.createRange();
+      newRange.setStart(node,newPos);
+      newRange.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(newRange);
+      return;
+    }
+    // 현재 줄이 '• '로 시작하면 다음 줄도 불릿
+    if(beforeCursor.startsWith('• ')||beforeCursor.match(/^•\s*/)){
+      e.preventDefault();
+      document.execCommand('insertText',false,'
+• ');
+      return;
+    }
+  }
+  if(e.key==='Tab'){
+    e.preventDefault();
+    const sel=window.getSelection();
+    if(!sel.rangeCount)return;
+    if(e.shiftKey){
+      // 들여쓰기 해제: 앞 공백 2칸 제거
+      const range=sel.getRangeAt(0);
+      const node=range.startContainer;
+      if(node.nodeType===3){
+        const pos=range.startOffset;
+        const text=node.textContent;
+        const lineStart=text.lastIndexOf('
+',pos-1)+1;
+        if(text.slice(lineStart,lineStart+2)==='  '){
+          node.textContent=text.slice(0,lineStart)+text.slice(lineStart+2);
+          const newRange=document.createRange();
+          newRange.setStart(node,Math.max(lineStart,pos-2));
+          newRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+        }
+      }
+    } else {
+      document.execCommand('insertText',false,'  ');
+    }
+  }
+}
+
 async function saveRecruitNotes(el){
   if(!el)el=document.getElementById('recruit-editor');if(!el)return;
   const tid=el.dataset.teacherId;
