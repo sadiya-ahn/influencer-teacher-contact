@@ -20,7 +20,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
   --radius:8px
 }
 .app{display:flex;height:100vh;overflow:hidden}
-.sidebar{width:220px;min-width:220px;border-right:1px solid var(--border);display:flex;flex-direction:column;background:#faf9f6;overflow:hidden}
+.sidebar{width:220px;min-width:220px;transition:width 0.2s;overflow:hidden;border-right:1px solid var(--border);display:flex;flex-direction:column;background:#faf9f6;overflow:hidden}
 .sb-header{padding:14px 14px 10px;border-bottom:1px solid var(--border)}
 .sb-header h1{font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px}
 .search-box{position:relative}
@@ -180,7 +180,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
 <div class="app">
   <div class="sidebar">
     <div class="sb-header" style="display:flex;flex-direction:column;gap:8px">
-      <h1 onclick="goToDashboard()" style="cursor:pointer" title="대시보드로 이동">인플루언서 선생님</h1>
+      <div style="display:flex;align-items:center;justify-content:space-between"><h1 onclick="goToDashboard()" style="cursor:pointer" title="대시보드로 이동" id="sb-title">인플루언서 선생님</h1><button onclick="toggleSidebar()" style="background:none;border:none;cursor:pointer;padding:2px 4px;color:var(--text3);font-size:14px;flex-shrink:0" title="사이드바 접기">◀</button></div>
       <div class="search-box">
         <span class="search-icon">🔍</span>
         <input id="search-input" type="text" placeholder="이름 또는 ID 검색" oninput="applyFilters()">
@@ -811,6 +811,25 @@ function initTodoSortable(){
       )).catch(()=>{});
     }
   });
+}
+
+let _sbCollapsed=false;
+function toggleSidebar(){
+  _sbCollapsed=!_sbCollapsed;
+  const sb=document.querySelector('.sidebar');
+  const btn=document.querySelector('[onclick="toggleSidebar()"]');
+  const title=document.getElementById('sb-title');
+  if(_sbCollapsed){
+    sb.style.width='36px';
+    btn.textContent='▶';
+    sb.querySelectorAll('.sb-header > *:not(:first-child), .sb-list, .sb-footer').forEach(el=>el.style.display='none');
+    if(title)title.style.display='none';
+  } else {
+    sb.style.width='200px';
+    btn.textContent='◀';
+    sb.querySelectorAll('.sb-header > *:not(:first-child), .sb-list, .sb-footer').forEach(el=>el.style.display='');
+    if(title)title.style.display='';
+  }
 }
 
 function goToDashboard(){currentTeacher=null;currentTodos=[];currentLogs=[];currentClasses=[];applyFilters();renderDashboard();}
