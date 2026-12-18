@@ -454,9 +454,11 @@ function renderList(filter='',stageFilter=-1){
     const adminHref=t.gguge_id?`https://neo-admin.gguge.com/teacher/${t.gguge_id}`:'javascript:void(0)';
     const isActive=currentTeacher&&currentTeacher.id===t.id;
     const ago=t.updated_at?`<span class="ti-ago">${timeAgo(t.updated_at)}</span>`:'';
+    const tagHtml=(t.tags&&t.tags.length)?`<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px">${t.tags.map(tg=>`<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:#ebebeb;color:#555">${esc(tg)}</span>`).join('')}</div>`:'';
     return `<div class="ti${isActive?' active':''}" onclick="selectTeacher('${t.id}')">
       <div style="display:flex;align-items:center;justify-content:space-between"><div class="ti-name">${esc(t.name)}</div>${ago}</div>
       <a class="ti-id-link" href="${adminHref}" target="_blank" onclick="event.stopPropagation()">${idText} ↗</a>
+      ${tagHtml}
       <div class="ti-stage"><span class="dot" style="background:${getDotCls(t)}"></span>${esc(getCurrentStageName(t))}</div>
     </div>`;
   }).join(''):'<div style="padding:16px;text-align:center;color:var(--text3);font-size:12px">검색 결과 없음</div>';
