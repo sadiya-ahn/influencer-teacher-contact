@@ -498,7 +498,7 @@ let _selectSeq=0;
 async function renderDashboard(){
   const main=document.getElementById('main');
   // 모든 선생님 todos 불러오기
-  const {data:allTodos}=await sb.from('todos').select('*');
+  const {data:allTodos}=await sb.from('todos').select('*').order('sort_order',{nullsFirst:true}).order('created_at');
   const {data:allLogs}=await sb.from('change_logs').select('teacher_id,field,created_at').order('created_at',{ascending:false}).limit(20);
 
   // 상태별 집계
