@@ -181,7 +181,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
   <div class="sidebar">
     <div class="sb-header" style="display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;align-items:center;justify-content:space-between"><h1 onclick="goToDashboard()" style="cursor:pointer" title="대시보드로 이동" id="sb-title" class="sb-hide">인플루언서 선생님</h1><button id="sb-toggle-btn" onclick="toggleSidebar()" style="background:none;border:none;cursor:pointer;padding:2px 4px;color:var(--text3);font-size:14px;flex-shrink:0" title="사이드바 접기">◀</button></div>
-      <div class="search-box">
+      <div class="search-box sb-hide">
         <span class="search-icon">🔍</span>
         <input id="search-input" type="text" placeholder="이름 또는 ID 검색" oninput="applyFilters()">
       </div>
@@ -189,13 +189,13 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
         <option value="-1">전체 단계</option>
       </select>
     </div>
-    <div class="teacher-list" id="teacher-list"><div style="padding:20px;text-align:center;color:var(--text3);font-size:12px">불러오는 중...</div></div>
-    <button onclick="showGlobalLog()" style="width:calc(100% - 28px);margin:0 14px 0;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:11px;color:var(--text2);cursor:pointer;text-align:left">🕐 전체 변경 내역</button>
-    <div style="display:flex;align-items:center;border-top:1px solid var(--border)">
-    <div id="sb-icon-bar" style="display:none;flex-direction:column;align-items:center;gap:8px;padding:8px 0;width:100%">
+    <div class="teacher-list sb-hide" id="teacher-list"><div style="padding:20px;text-align:center;color:var(--text3);font-size:12px">불러오는 중...</div></div>
+    <button onclick="showGlobalLog()" class="sb-hide" style="width:calc(100% - 28px);margin:0 14px 0;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:11px;color:var(--text2);cursor:pointer;text-align:left">🕐 전체 변경 내역</button>
+    <div id="sb-icon-bar" style="display:none;flex-direction:column;align-items:center;gap:8px;padding:8px 0;width:100%;border-top:1px solid var(--border)">
       <button onclick="showAddTeacherModal()" title="선생님 추가" style="width:28px;height:28px;border-radius:6px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:16px">＋</button>
-      <button onclick="showChangeLogModal()" title="전체 변경 내역" style="width:28px;height:28px;border-radius:6px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:14px">🕐</button>
+      <button onclick="showGlobalLog()" title="전체 변경 내역" style="width:28px;height:28px;border-radius:6px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:14px">🕐</button>
     </div>
+    <div class="sb-hide" style="display:flex;align-items:center;border-top:1px solid var(--border)">
     <div class="add-teacher-btn" style="border-top:none;flex:1" onclick="showAddTeacherModal()">＋ 선생님 추가</div>
     <button onclick="showSettingsModal()" style="margin:6px 8px;width:30px;height:30px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);cursor:pointer;color:var(--text2);font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0" title="설정">⚙</button>
   </div>
