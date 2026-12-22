@@ -1177,7 +1177,7 @@ function saveBasicInfo(){
     const nameEl=document.querySelector('.mh-name');
     if(nameEl && fields.name) nameEl.textContent=fields.name;
     // 사이드바 이름도 반영
-    const sideEl=document.querySelector(\`[data-tid="${currentTeacher?.id}"] .ti-name\`);
+    const sideEl=document.querySelector(`[data-tid="${currentTeacher?.id}"] .ti-name`);
     if(sideEl && fields.name) sideEl.textContent=fields.name;
   });
 }
