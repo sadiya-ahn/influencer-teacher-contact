@@ -970,7 +970,7 @@ async function selectTeacher(id){
   currentTodos=todos||[];
   currentLogs=logs||[];
   currentClasses=classes||[];
-  renderMain();
+  renderInfoSection(currentTeacher);
 }
 
 const _FIELD_LABELS={notes_html:'선생님 특징',perf_html:'성과 메모',recruit_html:'실무 미팅 준비',step_memos:'단계 메모',status:'상태',tags:'태그',gguge_id:'꾸그 ID',name:'이름',instagram:'인스타그램',contact_email:'이메일',contact_phone:'연락처',current_step:'현재 단계'};
@@ -1332,7 +1332,7 @@ async function addStepMemoItem(stepIdx,tid){
   arr.push({date:'',time:'',text:''});
   rawMemos[stepIdx]=arr;
   await updateTeacher({step_memos:rawMemos});
-  renderMain();
+  renderInfoSection(currentTeacher);
 }
 async function deleteStepMemoItem(stepIdx,memoIdx,tid){
   if(!currentTeacher||currentTeacher.id!==tid)return;
@@ -1341,7 +1341,7 @@ async function deleteStepMemoItem(stepIdx,memoIdx,tid){
   arr.splice(memoIdx,1);
   rawMemos[stepIdx]=arr;
   await updateTeacher({step_memos:rawMemos});
-  renderMain();
+  renderInfoSection(currentTeacher);
 }
 
 let _perfSaveTimer=null;
@@ -1517,11 +1517,11 @@ async function addTagEnter(e){
   if(e.key!=='Enter')return;
   const val=e.target.value.trim();if(!val)return;
   const tags=[...(currentTeacher.tags||[]),val];
-  await updateTeacher({tags});renderMain();applyFilters();
+  await updateTeacher({tags});renderInfoSection(currentTeacher);applyFilters();
 }
 async function removeTag(i){
   const tags=[...(currentTeacher.tags||[])];tags.splice(i,1);
-  await updateTeacher({tags});renderMain();applyFilters();
+  await updateTeacher({tags});renderInfoSection(currentTeacher);applyFilters();
 }
 
 function toggleStepCtx(e,i){
@@ -1534,7 +1534,7 @@ function toggleStepCtx(e,i){
 document.addEventListener('click',()=>{if(openStepCtx){openStepCtx.classList.remove('open');openStepCtx=null;}});
 
 async function setCurrentStep(i){
-  await updateTeacher({current_step:i});renderMain();applyFilters();
+  await updateTeacher({current_step:i});renderInfoSection(currentTeacher);applyFilters();
 }
 async function moveStep(i,dir){
   const steps=getSteps(currentTeacher);
@@ -1542,19 +1542,19 @@ async function moveStep(i,dir){
   [steps[i],steps[j]]=[steps[j],steps[i]];
   let cur=currentTeacher.current_step;
   if(cur===i)cur=j;else if(cur===j)cur=i;
-  await updateTeacher({steps,current_step:cur});renderMain();
+  await updateTeacher({steps,current_step:cur});renderInfoSection(currentTeacher);
 }
 async function renameStep(i){
   const steps=getSteps(currentTeacher);
   const name=prompt('단계 이름',steps[i]);if(!name)return;
-  steps[i]=name;await updateTeacher({steps});renderMain();
+  steps[i]=name;await updateTeacher({steps});renderInfoSection(currentTeacher);
 }
 async function deleteStep(i){
   const steps=getSteps(currentTeacher);
   if(!confirm('이 단계를 삭제할까요?'))return;
   steps.splice(i,1);
   let cur=currentTeacher.current_step;if(cur>=steps.length)cur=steps.length-1;
-  await updateTeacher({steps,current_step:cur});renderMain();
+  await updateTeacher({steps,current_step:cur});renderInfoSection(currentTeacher);
 }
 function showAddStepModal(){
   const steps=getSteps(currentTeacher);
@@ -1571,14 +1571,14 @@ async function saveStep(){
   const steps=[...getSteps(currentTeacher)];
   const pos=parseInt(document.getElementById('as-pos').value);
   steps.splice(pos,0,name);
-  await updateTeacher({steps});closeModal('add-step-modal');renderMain();
+  await updateTeacher({steps});closeModal('add-step-modal');renderInfoSection(currentTeacher);
 }
 
 function showAddWarnModal(){document.getElementById('aw-text').value='';document.getElementById('add-warn-modal').style.display='flex';setTimeout(()=>document.getElementById('aw-text').focus(),50);}
 async function saveWarn(){
   const text=document.getElementById('aw-text').value.trim();if(!text)return;
   const warns=[...getWarnings(currentTeacher),text];
-  await updateTeacher({warning_html:JSON.stringify(warns)});closeModal('add-warn-modal');renderMain();
+  await updateTeacher({warning_html:JSON.stringify(warns)});closeModal('add-warn-modal');renderInfoSection(currentTeacher);
 }
 async function saveWarnEdit(i,el,teacherId){
   if(!currentTeacher||currentTeacher.id!==teacherId)return;
@@ -1587,18 +1587,18 @@ async function saveWarnEdit(i,el,teacherId){
 }
 async function deleteWarn(i){
   const warns=getWarnings(currentTeacher);warns.splice(i,1);
-  await updateTeacher({warning_html:JSON.stringify(warns)});renderMain();
+  await updateTeacher({warning_html:JSON.stringify(warns)});renderInfoSection(currentTeacher);
 }
 
 async function addTodo(){
   if(!currentTeacher)return;
   const {data,error}=await sb.from('todos').insert({teacher_id:currentTeacher.id,text:'새 할 일',done:false}).select().single();
-  if(!error&&data){currentTodos.push(data);renderMain();setTimeout(()=>{const els=document.querySelectorAll('.todo-text');if(els.length){const last=els[els.length-1];last.focus();document.execCommand('selectAll');}},50);}
+  if(!error&&data){currentTodos.push(data);renderInfoSection(currentTeacher);setTimeout(()=>{const els=document.querySelectorAll('.todo-text');if(els.length){const last=els[els.length-1];last.focus();document.execCommand('selectAll');}},50);}
 }
 async function toggleTodo(id,done){
   await sb.from('todos').update({done}).eq('id',id);
   const todo=currentTodos.find(t=>t.id===id);if(todo)todo.done=done;
-  showToast();renderMain();
+  showToast();renderInfoSection(currentTeacher);
 }
 async function saveTodoText(id,el){
   const text=el.innerText.trim();
@@ -1611,7 +1611,7 @@ async function saveTodoDueDate(id,inp,rerender){
   await sb.from('todos').update({due_date:val}).eq('id',id);
   const todo=currentTodos.find(t=>t.id===id);
   if(todo)todo.due_date=val;
-  if(rerender)renderMain();
+  if(rerender)renderInfoSection(currentTeacher);
   else{
     // 텍스트 업데이트
     const disp=inp.previousElementSibling;
@@ -1633,7 +1633,7 @@ function expandTodoTime(id,el){
 }
 async function deleteTodo(id){
   await sb.from('todos').delete().eq('id',id);
-  currentTodos=currentTodos.filter(t=>t.id!==id);renderMain();
+  currentTodos=currentTodos.filter(t=>t.id!==id);renderInfoSection(currentTeacher);
 }
 
 function showAddLogModal(){
@@ -1654,7 +1654,7 @@ async function saveLog(){
     title,
     content:document.getElementById('al-desc').value.trim()
   }).select().single();
-  if(!error&&data){currentLogs.unshift(data);closeModal('add-log-modal');renderMain();}
+  if(!error&&data){currentLogs.unshift(data);closeModal('add-log-modal');renderInfoSection(currentTeacher);}
 }
 function editLog(id){
   const log=currentLogs.find(l=>l.id===id);if(!log)return;
@@ -1672,11 +1672,11 @@ async function saveEditLog(){
   const updates={log_date:document.getElementById('el-date').value,channel:document.getElementById('el-method').value,title,content:document.getElementById('el-desc').value.trim()};
   await sb.from('logs').update(updates).eq('id',id);
   const log=currentLogs.find(l=>l.id===id);if(log)Object.assign(log,updates);
-  closeModal('edit-log-modal');renderMain();showToast();
+  closeModal('edit-log-modal');renderInfoSection(currentTeacher);showToast();
 }
 async function deleteLog(id){
   await sb.from('logs').delete().eq('id',id);
-  currentLogs=currentLogs.filter(l=>l.id!==id);renderMain();
+  currentLogs=currentLogs.filter(l=>l.id!==id);renderInfoSection(currentTeacher);
 }
 
 function showAddClassModal(){
@@ -1691,7 +1691,7 @@ async function saveClass(){
   const class_name=document.getElementById('ac-name').value.trim();
   const memo=document.getElementById('ac-memo').value.trim();
   const {data,error}=await sb.from('classes').insert({teacher_id:currentTeacher.id,class_id,class_name,memo}).select().single();
-  if(!error&&data){currentClasses.push(data);closeModal('add-class-modal');renderMain();}
+  if(!error&&data){currentClasses.push(data);closeModal('add-class-modal');renderInfoSection(currentTeacher);}
 }
 function editClass(id){
   const c=currentClasses.find(x=>x.id===id);if(!c)return;
@@ -1709,11 +1709,11 @@ async function saveEditClass(){
   const memo=document.getElementById('ec-memo').value.trim();
   await sb.from('classes').update({class_id,class_name,memo}).eq('id',rowid);
   const c=currentClasses.find(x=>x.id===rowid);if(c)Object.assign(c,{class_id,class_name,memo});
-  closeModal('edit-class-modal');renderMain();showToast();
+  closeModal('edit-class-modal');renderInfoSection(currentTeacher);showToast();
 }
 async function deleteClass(id){
   await sb.from('classes').delete().eq('id',id);
-  currentClasses=currentClasses.filter(c=>c.id!==id);renderMain();
+  currentClasses=currentClasses.filter(c=>c.id!==id);renderInfoSection(currentTeacher);
 }
 
 function showAddTeacherModal(){
@@ -1740,7 +1740,7 @@ async function saveEditTeacher(){
   const name=document.getElementById('et-name').value.trim();if(!name){alert('이름을 입력하세요');return;}
   const gguge_id=document.getElementById('et-id').value.trim()||null;
   await updateTeacher({name,gguge_id});
-  closeModal('edit-teacher-modal');renderMain();applyFilters();
+  closeModal('edit-teacher-modal');renderInfoSection(currentTeacher);applyFilters();
 }
 async function deleteTeacher(){
   if(!currentTeacher)return;
@@ -1840,7 +1840,7 @@ async function showGlobalLog(){
   const nameMap={};teachers.forEach(t=>{nameMap[t.id]=t.name;});
   if(!data||!data.length){
     mainEl.innerHTML=`<div style="padding:24px">
-      <button onclick="_globalLogView=false;currentTeacher?renderMain():null" style="font-size:12px;color:var(--text3);background:none;border:none;cursor:pointer;margin-bottom:16px">← 돌아가기</button>
+      <button onclick="_globalLogView=false;currentTeacher?renderInfoSection(currentTeacher):null" style="font-size:12px;color:var(--text3);background:none;border:none;cursor:pointer;margin-bottom:16px">← 돌아가기</button>
       <p style="color:var(--text3);font-size:13px">아직 변경 내역이 없어요.</p></div>`;
     return;
   }
@@ -1862,7 +1862,7 @@ async function showGlobalLog(){
   mainEl.innerHTML=`<div style="padding:20px 24px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
       <h2 style="font-size:15px;font-weight:600">전체 변경 내역</h2>
-      <button onclick="_globalLogView=false;currentTeacher?renderMain():null" style="font-size:12px;color:var(--text3);background:none;border:none;cursor:pointer">← 선생님으로 돌아가기</button>
+      <button onclick="_globalLogView=false;currentTeacher?renderInfoSection(currentTeacher):null" style="font-size:12px;color:var(--text3);background:none;border:none;cursor:pointer">← 선생님으로 돌아가기</button>
     </div>
     ${rows}
   </div>`;
@@ -1886,7 +1886,7 @@ function subscribeRealtime(){
         const focused=document.activeElement;
         const isEditing=focused&&(focused.contentEditable==='true'||focused.tagName==='INPUT'||focused.tagName==='TEXTAREA');
         if(!isEditing&&!_globalLogView){
-          renderMain();
+          renderInfoSection(currentTeacher);
           showToast('다른 팀원이 '+payload.new.name+'을(를) 수정했어요');
         } else if(!isEditing){
           showToast('다른 팀원이 '+payload.new.name+'을(를) 수정했어요');
