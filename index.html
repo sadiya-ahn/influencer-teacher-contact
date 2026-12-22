@@ -495,7 +495,7 @@ function renderList(filter='',stageFilter=null,statusFilter=null){
     const ago=t.updated_at?`<span class="ti-ago">${timeAgo(t.updated_at)}</span>`:'';
     const tagHtml=(t.tags&&t.tags.length)?`<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px">${t.tags.map(tg=>`<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:#ebebeb;color:#555">${esc(tg)}</span>`).join('')}</div>`:'';
     return `<div class="ti${isActive?' active':''}" onclick="selectTeacher('${t.id}')">
-      <div style="display:flex;align-items:center;justify-content:space-between"><div class="ti-name">${esc(t.name)}</div>${(()=>{const st=APP_STATUSES.find(s=>s.name===(t.status_name||''));return st?`<span style="font-size:10px;padding:1px 6px;border-radius:8px;background:${st.color}22;color:${st.color};font-weight:500;white-space:nowrap;flex-shrink:0">${esc(st.name)}</span>`:'';})()}${ago}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between"><div class="ti-name">${esc(t.name)}</div>${(()=>{const st=APP_STATUSES.find(s=>s.name===(t.status_name||''));return st?`<span style="font-size:10px;padding:1px 6px;border-radius:8px;background:${st.color}33;color:${st.color};font-weight:600;white-space:nowrap;flex-shrink:0;border:1px solid ${st.color}88">${esc(st.name)}</span>`:'';})()}${ago}</div>
       <a class="ti-id-link" href="${adminHref}" target="_blank" onclick="event.stopPropagation()">${idText} ↗</a>
       ${tagHtml}
       <div class="ti-stage"><span class="dot" style="background:${getDotCls(t)}"></span>${esc(getCurrentStageName(t))}</div>
