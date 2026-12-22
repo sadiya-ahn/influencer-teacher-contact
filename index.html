@@ -1747,7 +1747,7 @@ function saveStageStatusModal(){
   renderDashboard();
   showToast('설정 저장됨');
 }
-function showGlobalLog(){
+async function showGlobalLog(){
   _globalLogView=true;
   const mainEl=document.getElementById('main');
   if(!mainEl)return;
