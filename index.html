@@ -473,7 +473,7 @@ let _activeStageFilter=new Set(); // 빈 Set = 전체
 function buildStageFilterButtons(){
   const dd=document.getElementById('stage-filter-dropdown');
   const lbl=document.getElementById('stage-filter-label');
-  if(!dd) return;
+  if(!dd||!lbl) return;
   const all=_activeStageFilter.size===0;
   // 라벨 업데이트
   if(all) lbl.textContent='전체 단계';
