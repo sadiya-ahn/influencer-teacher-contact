@@ -188,12 +188,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
         <span class="search-icon">🔍</span>
         <input id="search-input" type="text" placeholder="이름 또는 ID 검색" oninput="applyFilters()">
       </div>
-      <div id="stage-filter-wrap" class="sb-hide" style="margin-top:8px;position:relative">
-        <div id="stage-filter-btn" onclick="toggleStageDropdown()" style="width:100%;padding:5px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none">
-          <span id="stage-filter-label">전체 단계</span><span style="font-size:10px;color:var(--text3)">▾</span>
-        </div>
-        <div id="stage-filter-dropdown" style="display:none;position:absolute;top:calc(100%+4px);left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:200;max-height:260px;overflow-y:auto;padding:4px 0"></div>
-      </div>
+      <select id="stage-filter" class="sb-hide" onchange="setStageFilter(parseInt(this.value))" style="margin-top:8px;width:100%;padding:5px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text);outline:none"></select>
     </div>
     <div class="teacher-list sb-hide" id="teacher-list"><div style="padding:20px;text-align:center;color:var(--text3);font-size:12px">불러오는 중...</div></div>
     <button onclick="showGlobalLog()" class="sb-hide" style="width:calc(100% - 28px);margin:0 14px 0;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:11px;color:var(--text2);cursor:pointer;text-align:left">🕐 전체 변경 내역</button>
@@ -450,7 +445,7 @@ function renderList(filter='',stageFilter=-1){
   const q=(filter||'').toLowerCase();
   const filtered=teachers.filter(t=>{
     if(q&&!t.name.toLowerCase().includes(q)&&!(t.gguge_id&&t.gguge_id.toString().includes(q)))return false;
-    if(stageFilter&&stageFilter.size>0&&!stageFilter.has(t.current_step??0))return false;
+    if(stageFilter!==-1&&(t.current_step??0)!==stageFilter)return false;
     return true;
   });
   document.getElementById('teacher-list').innerHTML=filtered.length?filtered.map(t=>{
@@ -468,7 +463,7 @@ function renderList(filter='',stageFilter=-1){
   }).join(''):'<div style="padding:16px;text-align:center;color:var(--text3);font-size:12px">검색 결과 없음</div>';
 }
 
-let _activeStageFilter=new Set(); // 빈 Set = 전체
+let _activeStageFilter=-1;
 
 function buildStageFilterButtons(){
   const dd=document.getElementById('stage-filter-dropdown');
@@ -622,13 +617,7 @@ async function renderDashboard(){
     const steps=getSteps(t);
     return steps.length>0 && (t.current_step||0)>=steps.length-1;
   }
-  const showStatuses=getStageShowStatuses();
-  const activeTeachers=teachers.filter(t=>{
-    if(isAllDone(t)) return false;
-    const st=t.status||APP_STATUSES[0]?.name||'';
-    if(showStatuses&&!showStatuses.includes(st)) return false;
-    return true;
-  });
+  const activeTeachers=teachers.filter(t=>!isAllDone(t));
   const stageGroups={};
   activeTeachers.forEach((t)=>{
     const steps=getSteps(t);
@@ -712,10 +701,7 @@ async function renderDashboard(){
 
     <!-- 진행 단계 현황 -->
     <div style="margin-bottom:28px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div style="font-size:12px;font-weight:600;color:#6b6960;text-transform:uppercase;letter-spacing:.5px">진행 단계 현황</div>
-        <button onclick="openStageStatusModal()" style="background:none;border:none;cursor:pointer;font-size:14px;color:#9b9890;padding:2px 4px;border-radius:4px" title="표시 상태 설정">⚙</button>
-      </div>
+      <div style="font-size:12px;font-weight:600;color:#6b6960;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">진행 단계 현황</div>
       ${stageTimelineHtml}
     </div>
 
@@ -740,7 +726,7 @@ async function renderDashboard(){
   renderDashboardCalendar(calEvents);
 }
 
-let _calYear=0,_calMonth=0,_calEvents=[],_calFilterId=null,_stageShowStatuses=null;
+let _calYear=0,_calMonth=0,_calEvents=[],_calFilterId=null;
 function renderDashboardCalendar(events){
   _calEvents=events||[];
   const now=new Date();
