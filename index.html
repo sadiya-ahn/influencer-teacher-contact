@@ -1023,7 +1023,7 @@ function renderInfoSection(t){
       <span style="font-size:12px;font-weight:500;color:var(--text-secondary)">기본 정보</span>
     </button>
 
-    <div id="info-basic-body" style="padding:.75rem 1rem;display:flex;align-items:stretch;gap:0;border-bottom:0.5px solid var(--border);overflow:hidden">
+    <div id="info-basic-body" style="padding:.75rem 1.25rem;display:flex;align-items:stretch;gap:0;border-bottom:0.5px solid var(--border)">
       <div class="info-col" data-col="활동명" style="${colW('활동명',76)};flex-shrink:0;padding-right:12px;display:flex;flex-direction:column;gap:3px">
         <span style="font-size:10px;color:var(--text-muted);letter-spacing:.03em;white-space:nowrap">활동명</span>
         <input id="inf-name" type="text" value="${esc(t.name||'')}" placeholder="활동명" style="font-size:13px;font-weight:500;border:none;background:transparent;padding:0;width:100%;color:var(--text-primary)">
@@ -1061,224 +1061,13 @@ function renderInfoSection(t){
         <div style="width:1px;height:28px;background:var(--border-strong)"></div>
       </div>
 
-      <div class="info-col" data-col="연락처" style="${colW('연락처',108)};flex-shrink:0;padding:0 12px;display:flex;flex-direction:column;gap:3px">
+      <div class="info-col" data-col="연락처" style="${colW('연락처',108)};flex:1;min-width:100px;padding:0 12px;display:flex;flex-direction:column;gap:3px">
         <span style="font-size:10px;color:var(--text-muted);letter-spacing:.03em;white-space:nowrap">연락처</span>
         <input id="inf-phone" type="text" value="${esc(t.contact_phone||'')}" placeholder="010-0000-0000" style="font-size:13px;border:none;background:transparent;padding:0;width:100%;color:var(--text-primary)">
       </div>
 
       <div style="display:flex;align-items:center;padding-left:12px;flex-shrink:0">
         <button onclick="saveBasicInfo()" style="font-size:12px;padding:4px 12px;border-radius:7px;background:var(--fill-secondary);border:0.5px solid var(--border-strong);color:var(--text-primary);cursor:pointer;white-space:nowrap">저장</button>
-      </div>
-    </div>
-
-    <button class="info-toggle" data-target="info-ch-body" style="width:100%;display:flex;align-items:center;gap:6px;border:none;background:none;cursor:pointer;padding:.65rem 1rem;border-bottom:0.5px solid var(--border);text-align:left">
-      <svg class="info-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s"><polyline points="6 9 12 15 18 9"/></svg>
-      <span style="font-size:12px;font-weight:500;color:var(--text-secondary)">채널</span>
-    </button>
-
-    <div id="info-ch-body" style="padding:.75rem 1rem">
-      <div id="ch-rows">${chRows}</div>
-      <button onclick="addChannelRow()" style="font-size:12px;padding:4px 12px;border-radius:7px;background:var(--fill-secondary);border:0.5px solid var(--border);color:var(--text-secondary);cursor:pointer">＋ 채널 추가</button>
-    </div>
-  </div>`;
-}
-
-function bindInfoSection(){
-  document.querySelectorAll('.info-toggle').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      const body=document.getElementById(btn.dataset.target);
-      const chev=btn.querySelector('.info-chevron');
-      const open=body.style.display!=='none';
-      body.style.display=open?'none':'';
-      if(chev) chev.style.transform=open?'rotate(-90deg)':'';
-    });
-  });
-
-  // 컬럼 드래그 리사이즈
-  document.querySelectorAll('.info-col-handle').forEach(handle=>{
-    handle.addEventListener('mousedown',(e)=>{
-      e.preventDefault();
-      const colKey=handle.dataset.col;
-      const colEl=document.querySelector(`.info-col[data-col="${colKey}"]`);
-      if(!colEl)return;
-      const startX=e.clientX;
-      const startW=colEl.offsetWidth;
-      const onMove=(mv)=>{
-        const newW=Math.max(40, startW+(mv.clientX-startX));
-        colEl.style.width=newW+'px';
-      };
-      const onUp=()=>{
-        document.removeEventListener('mousemove',onMove);
-        document.removeEventListener('mouseup',onUp);
-        // localStorage 저장
-        const saved=JSON.parse(localStorage.getItem('info-col-w')||'{}');
-        saved[colKey]=colEl.offsetWidth;
-        localStorage.setItem('info-col-w',JSON.stringify(saved));
-      };
-      document.addEventListener('mousemove',onMove);
-      document.addEventListener('mouseup',onUp);
-    });
-  });
-
-  document.querySelectorAll('.ch-link-btn').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      const idx=parseInt(btn.dataset.idx);
-      const channels=JSON.parse(JSON.stringify(currentTeacher.channels||[]));
-      const cur=channels[idx]||{};
-      const v=prompt('URL을 입력하세요',cur.url||'');
-      if(v===null)return;
-      cur.url=v.trim();
-      channels[idx]=cur;
-      updateTeacher({channels});
-      // 이름 필드 색 업데이트
-      const nameEl=document.querySelector(`.ch-name[data-idx="${idx}"]`);
-      if(nameEl){
-        nameEl.style.color=cur.url?'var(--accent)':'';
-        nameEl.style.textDecoration=cur.url?'underline':'';
-        nameEl.style.cursor=cur.url?'pointer':'';
-        nameEl.title=cur.url||'';
-      }
-      btn.dataset.url=cur.url||'';
-      btn.querySelector('svg').setAttribute('stroke',cur.url?'var(--accent)':'var(--text3)');
-    });
-  });
-
-  document.querySelectorAll('.ch-name').forEach(inp=>{
-    inp.addEventListener('click',()=>{
-      const btn=document.querySelector(`.ch-link-btn[data-idx="${inp.dataset.idx}"]`);
-      const url=btn?btn.dataset.url:'';
-      if(url) window.open(url,'_blank');
-    });
-    inp.addEventListener('change',saveChannels);
-  });
-
-  document.querySelectorAll('.ch-type,.ch-memo').forEach(el=>{
-    el.addEventListener('change',saveChannels);
-  });
-
-  document.querySelectorAll('.ch-del').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      btn.closest('.ch-row').remove();
-      saveChannels();
-    });
-  });
-}
-
-function saveBasicInfo(){
-  const fields={
-    name:document.getElementById('inf-name')?.value||'',
-    real_name:document.getElementById('inf-real-name')?.value||'',
-    gguge_id:document.getElementById('inf-gguge-id')?.value||null,
-    contact_email:document.getElementById('inf-email')?.value||'',
-    contact_phone:document.getElementById('inf-phone')?.value||''
-  };
-  if(fields.gguge_id) fields.gguge_id=parseInt(fields.gguge_id)||fields.gguge_id;
-  updateTeacher(fields).then(()=>{
-    // 헤더 이름 즉시 반영
-    const nameEl=document.querySelector('.mh-name');
-    if(nameEl && fields.name) nameEl.textContent=fields.name;
-    // 사이드바 이름도 반영
-    const sideEl=document.querySelector(`[data-tid="${currentTeacher?.id}"] .ti-name`);
-    if(sideEl && fields.name) sideEl.textContent=fields.name;
-  });
-}
-
-function saveChannels(){
-  const rows=document.querySelectorAll('.ch-row');
-  const channels=[];
-  rows.forEach(row=>{
-    const idx=parseInt(row.dataset.chIdx);
-    const btn=row.querySelector('.ch-link-btn');
-    channels.push({
-      type:row.querySelector('.ch-type')?.value||'기타',
-      name:row.querySelector('.ch-name')?.value||'',
-      url:btn?btn.dataset.url:'',
-      memo:row.querySelector('.ch-memo')?.value||''
-    });
-  });
-  updateTeacher({channels});
-}
-
-function addChannelRow(){
-  const channels=JSON.parse(JSON.stringify(currentTeacher.channels||[]));
-  channels.push({type:'인스타',name:'',url:'',memo:''});
-  updateTeacher({channels}).then(()=>renderMain());
-}
-
-function renderMain(){
-  const t=currentTeacher;
-  if(!t){renderDashboard();return;}
-  const st=getStatusBadge(t);
-  const idText=t.gguge_id?`#${t.gguge_id}`:'#미발급';
-  const adminHref=t.gguge_id?`https://neo-admin.gguge.com/teacher/${t.gguge_id}`:'javascript:void(0)';
-  const steps=getSteps(t);
-  const warnings=getWarnings(t);
-
-  const tagsHtml=(t.tags||[]).map((tag,i)=>`<span class="tag">${esc(tag)}<span class="tag-x" onclick="removeTag(${i})">×</span></span>`).join('')+
-    `<span class="tag-add-btn" id="tag-add-btn" onclick="showTagInput()">＋ 태그</span><span class="tag-input-wrap" id="tag-input-wrap" style="display:none"><input id="tag-input" placeholder="입력 후 Enter" onkeydown="addTagEnter(event)" onblur="hideTagInput()"></span>`;
-
-  const stepMemos=t.step_memos||[];
-  const stepsHtml=steps.map((s,i)=>{
-    let cls='';
-    if(i<t.current_step)cls='s-done';
-    else if(i===t.current_step)cls='s-cur';
-    const isClassStep=s.includes('수업 개설');
-    const classLinks=isClassStep&&currentClasses.length?currentClasses.map(c=>`<a href="https://neo-admin.gguge.com/product/class/${esc(c.class_id)}" target="_blank" onclick="event.stopPropagation()" style="display:block;font-size:9px;color:var(--accent);text-decoration:none;margin-top:2px;white-space:nowrap" title="${esc(c.class_name||'')}">↗${esc(c.class_id)}</a>`).join(''):'';
-    return `<div class="step ${cls}" onclick="setCurrentStep(${i})">
-      <div class="sc" style="position:relative">
-        ${i<t.current_step?'✓':(i+1)}
-        <span class="step-del-btn" onclick="event.stopPropagation();deleteStep(${i})" title="단계 삭제">×</span>
-      </div>
-      <div class="sl">${esc(s)}${classLinks}</div>
-      ${(()=>{
-        const _memos=parseMemos(stepMemos,i);
-        const _memoItems=_memos.map((_m,_mi)=>{
-          const _disp=_m.date?_m.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,mo,d)=>`${parseInt(mo)}/${parseInt(d)}`):'';
-          const _tmStyle='width:36px;font-size:9px;text-align:center;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:0;vertical-align:middle;line-height:1';
-          return `<div style="display:flex;flex-direction:column;align-items:center;border-bottom:1px solid var(--border);padding:2px 0;margin-bottom:2px;position:relative">
-            <span onclick="deleteStepMemoItem(${i},${_mi},'${t.id}')" style="position:absolute;top:0;right:-2px;font-size:9px;color:var(--text3);cursor:pointer;opacity:0.5;line-height:1">x</span>
-            <div style="display:flex;align-items:center;gap:3px">
-              <div style="position:relative;display:inline-block"><span style="font-size:9px;color:var(--accent-text);white-space:nowrap;pointer-events:none">${_disp||'날짜'}</span><input type="date" class="step-memo-date" value="${esc(_m.date)}" data-teacher-id="${t.id}" data-step-idx="${i}" data-memo-idx="${_mi}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="onStepDateChangeMulti(this)" onblur="saveStepMemoMulti(this)"></div>
-              ${_m.time?`<input class="step-memo-time" value="${esc(_m.time)}" data-teacher-id="${t.id}" data-step-idx="${i}" data-memo-idx="${_mi}" style="${_tmStyle}" onblur="saveStepMemoMulti(this)" oninput="saveStepMemoMulti(this)">`:`<span onclick="expandStepTimeMulti(this,${i},${_mi},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer">+시간</span>`}
-            </div>
-            ${_m.text?`<input class="step-memo-input" value="${esc(_m.text)}" data-teacher-id="${t.id}" data-step-idx="${i}" data-memo-idx="${_mi}" placeholder="메모..." style="font-size:9px;text-align:center;width:100%;border:none;border-bottom:1px solid transparent;background:transparent;outline:none;padding:1px 2px;color:var(--text2)" onblur="saveStepMemoMulti(this)" oninput="saveStepMemoMulti(this)">`:`<span onclick="expandStepTextMulti(this,${i},${_mi},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer">+메모</span>`}
-          </div>`;
-        }).join('');
-        return `<div class="step-memo-wrap" onclick="event.stopPropagation()" style="display:flex;flex-direction:column;align-items:center;width:100%;margin-top:2px">
-          ${_memoItems}
-          <span onclick="addStepMemoItem(${i},'${t.id}')" style="font-size:9px;color:var(--text3);cursor:pointer;margin-top:2px">+추가</span>
-        </div>`;
-      })()}
-    </div>`;
-  }).join('')+`<div class="step-add"><div class="step-add-circle" onclick="showAddStepModal()">＋</div></div>`;
-
-  const warnsHtml=warnings.map((w,i)=>
-    `<div class="warn-box"><span class="warn-icon">⚠️</span><div class="warn-text" contenteditable="true" onblur="saveWarnEdit(${i},this,'${t.id}')">${esc(w)}</div><span style="cursor:pointer;color:var(--text3);font-size:16px;margin-left:4px;flex-shrink:0;line-height:1" onclick="deleteWarn(${i})">×</span></div>`
-  ).join('');
-
-  const todosHtml=currentTodos.map((td,i)=>{
-    const _dtDisp=td.due_date?td.due_date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,mo,d)=>`${parseInt(mo)}/${parseInt(d)}`):'';
-    const _dtLabel=_dtDisp?(_dtDisp+(td.due_time?' '+td.due_time:'')):'';
-    return`<div class="todo" data-id="${td.id}">
-      <span class="todo-drag-handle" title="드래그하여 순서 변경" style="cursor:grab;color:var(--text3);font-size:14px;flex-shrink:0;padding:1px 2px;line-height:1;user-select:none">⠿</span>
-      <div class="chk${td.done?' done':''}" onclick="toggleTodo('${td.id}',${!td.done})">${td.done?'✓':''}</div>
-      <div style="flex:1;min-width:0">
-        ${_dtLabel?`<div style="font-size:10px;color:var(--accent-text);margin-bottom:1px;display:flex;align-items:center;gap:4px">
-          <div style="position:relative;display:inline-block"><span style="pointer-events:none">${_dtLabel}</span><input type="date" value="${esc(td.due_date||'')}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="saveTodoDueDate('${td.id}',this,false)"></div>
-          ${td.due_time?`<input value="${esc(td.due_time)}" placeholder="hh:mm" style="width:38px;font-size:10px;border:none;border-bottom:1px solid var(--border);background:transparent;outline:none;color:var(--text3);padding:0" onblur="saveTodoDueTime('${td.id}',this)" oninput="saveTodoDueTime('${td.id}',this)">`:`<span onclick="expandTodoTime('${td.id}',this)" style="font-size:10px;color:var(--text3);cursor:pointer">＋ 시간</span>`}
-        </div>`:`<div style="font-size:10px;color:var(--text3);margin-bottom:1px;display:flex;gap:4px"><div style="position:relative;display:inline-block"><span onclick="void(0)" style="cursor:pointer">＋ 날짜</span><input type="date" value="" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer" onchange="saveTodoDueDate('${td.id}',this,true)"></div></div>`}
-        <div class="todo-text${td.done?' done':''}" contenteditable="true" onblur="saveTodoText('${td.id}',this)">${esc(td.text)}</div>
-      </div>
-      <span class="todo-del" onclick="deleteTodo('${td.id}')">×</span>
-    </div>`}).join('');
-
-  const logsHtml=currentLogs.map(log=>
-    `<div class="log">
-      <div class="log-left"><div class="log-date">${formatDate(log.log_date)}</div><div class="log-method ${methodCls(log.channel)}">${methodLabel(log.channel)}</div></div>
-      <div class="log-body"><div class="log-title">${esc(log.title)}</div>${log.content?`<div class="log-desc">${esc(log.content)}</div>`:''}</div>
-      <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0">
-        <span class="log-del" onclick="editLog('${log.id}')" style="opacity:0.4;font-size:12px" title="수정">✏</span>
-        <span class="log-del" onclick="deleteLog('${log.id}')">×</span>
       </div>
     </div>`
   ).join('');
@@ -1308,7 +1097,6 @@ function renderMain(){
           style="background:${st.bg};color:${st.fg};font-size:11px;font-weight:500;padding:3px 8px;border-radius:4px;cursor:pointer;position:relative;display:inline-flex;align-items:center;gap:4px"
           onclick="toggleStatusDropdown(event,'${t.id}')">${st.text} <span style="font-size:9px;opacity:.7">▾</span></span>
         <span style="margin-left:auto;display:flex;gap:6px">
-          <span class="admin-link" onclick="showEditTeacherModal()" style="cursor:pointer">✏ 수정</span>
           <span class="admin-link" onclick="deleteTeacher()" style="cursor:pointer;color:var(--red)">✕ 삭제</span>
         </span>
       </div>
@@ -1623,6 +1411,21 @@ function handleNoteEditorKey(e){
   if(e.key==='Tab'){
     e.preventDefault();
     document.execCommand('insertText',false,e.shiftKey?'':'\u00a0\u00a0\u00a0\u00a0');
+  }
+  if((e.ctrlKey||e.metaKey)&&e.key==='k'){
+    e.preventDefault();
+    const sel=window.getSelection();
+    const selectedText=sel.toString().trim();
+    const url=window.prompt('링크 URL 입력 (삭제하려면 비워두세요)','https://');
+    if(url===null)return;
+    if(!url||url==='https://'){
+      document.execCommand('unlink',false,null);
+    } else if(selectedText){
+      document.execCommand('createLink',false,url);
+      document.querySelectorAll('#note-editor a').forEach(a=>{
+        if(!a.style.color){a.target='_blank';a.style.color='#2563eb';a.style.textDecoration='underline';}
+      });
+    }
   }
 }
 
