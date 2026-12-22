@@ -188,8 +188,14 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
         <span class="search-icon">🔍</span>
         <input id="search-input" type="text" placeholder="이름 또는 ID 검색" oninput="applyFilters()">
       </div>
-      <select id="stage-filter" class="sb-hide" onchange="setStageFilter(parseInt(this.value))" style="margin-top:8px;width:100%;padding:5px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text);outline:none"></select>
-      <select id="status-filter" class="sb-hide" onchange="setStatusFilter(this.value)" style="margin-top:4px;width:100%;padding:5px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text);outline:none"></select>
+      <div id="stage-filter-wrap" class="sb-hide" style="margin-top:8px;position:relative">
+        <button id="stage-filter-btn" onclick="toggleFilterDropdown('stage')" style="width:100%;padding:5px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text);text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center"><span id="stage-filter-label">전체 단계</span><span style="font-size:9px">▼</span></button>
+        <div id="stage-filter-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;z-index:999;max-height:200px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
+      </div>
+      <div id="status-filter-wrap" class="sb-hide" style="margin-top:4px;position:relative">
+        <button id="status-filter-btn" onclick="toggleFilterDropdown('status')" style="width:100%;padding:5px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text);text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center"><span id="status-filter-label">전체 상태</span><span style="font-size:9px">▼</span></button>
+        <div id="status-filter-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;z-index:999;max-height:200px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
+      </div>
     </div>
     <div class="teacher-list sb-hide" id="teacher-list"><div style="padding:20px;text-align:center;color:var(--text3);font-size:12px">불러오는 중...</div></div>
     <button onclick="showGlobalLog()" class="sb-hide" style="width:calc(100% - 28px);margin:0 14px 0;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:11px;color:var(--text2);cursor:pointer;text-align:left">🕐 전체 변경 내역</button>
@@ -444,26 +450,42 @@ function timeAgo(ts){
   return Math.floor(d/30)+'개월 전';
 }
 
+function updateFilterLabel(type){
+  if(type==='stage'){
+    const lbl=document.getElementById('stage-filter-label');
+    if(!lbl) return;
+    lbl.textContent=_activeStageFilters.size===0?'전체 단계':Array.from(_activeStageFilters).map(i=>DEFAULT_STEPS[i]).join(', ');
+  } else {
+    const lbl=document.getElementById('status-filter-label');
+    if(!lbl) return;
+    lbl.textContent=_activeStatusFilters.size===0?'전체 상태':Array.from(_activeStatusFilters).join(', ');
+  }
+}
 function populateStatusSelect(){
-  const sel=document.getElementById('status-filter');
-  if(!sel) return;
-  sel.innerHTML='<option value="">전체 상태</option>'+
-    APP_STATUSES.map(s=>`<option value="${s.name}">${s.name}</option>`).join('');
-  sel.value=_activeStatusFilter;
+  const dd=document.getElementById('status-filter-dropdown');
+  if(!dd) return;
+  const allChecked=_activeStatusFilters.size===0;
+  let html='<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" id="sf-all-status" onchange="toggleAllFilter('status',this.checked)" '+(allChecked?'checked':'')+'>전체</label>';
+  APP_STATUSES.forEach(function(s){
+    const checked=_activeStatusFilters.has(s.name)?'checked':'';
+    const name=s.name.replace(/'/g,"\'");
+    html+='<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" value="'+s.name+'" onchange="toggleStatusFilter(''+name+'',this.checked)" '+checked+'><span style="width:10px;height:10px;border-radius:50%;background:'+s.color+';flex-shrink:0"></span>'+s.name+'</label>';
+  });
+  dd.innerHTML=html;
 }
 function populateStageSelect(){
-  const sel=document.getElementById('stage-filter');
-  if(!sel) return;
-  sel.innerHTML='<option value="-1">전체 단계</option>'+
-    DEFAULT_STEPS.map((s,i)=>`<option value="${i}">${i+1}. ${s}</option>`).join('');
-  sel.value=typeof _activeStageFilter==='number'?_activeStageFilter:-1;
+  const dd=document.getElementById('stage-filter-dropdown');
+  if(!dd) return;
+  dd.innerHTML=['<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" id="sf-all-stage" onchange="toggleAllFilter('stage',this.checked)" '+(  _activeStageFilters.size===0?'checked':'')+'>전체</label>'].concat(
+    DEFAULT_STEPS.map((s,i)=>`<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" value="${i}" onchange="toggleStageFilter(${i},this.checked)" ${_activeStageFilters.has(i)?'checked':''}>${i+1}. ${s}</label>`)
+  ).join('');
 }
-function renderList(filter='',stageFilter=-1,statusFilter=''){
+function renderList(filter='',stageFilter=null,statusFilter=null){
   const q=(filter||'').toLowerCase();
   const filtered=teachers.filter(t=>{
     if(q&&!t.name.toLowerCase().includes(q)&&!(t.gguge_id&&t.gguge_id.toString().includes(q)))return false;
-    if(stageFilter!==-1&&(t.current_step??0)!==stageFilter)return false;
-    if(statusFilter&&(t.status||'')!==statusFilter)return false;
+    if(stageFilter&&stageFilter.size>0&&!stageFilter.has(t.current_step??0))return false;
+    if(statusFilter&&statusFilter.size>0&&!statusFilter.has(t.status||''))return false;
     return true;
   });
   document.getElementById('teacher-list').innerHTML=filtered.length?filtered.map(t=>{
@@ -481,8 +503,8 @@ function renderList(filter='',stageFilter=-1,statusFilter=''){
   }).join(''):'<div style="padding:16px;text-align:center;color:var(--text3);font-size:12px">검색 결과 없음</div>';
 }
 
-let _activeStageFilter=-1;
-let _activeStatusFilter="";
+let _activeStageFilters=new Set();
+let _activeStatusFilters=new Set();
 
 function buildStageFilterButtons(){
   const dd=document.getElementById('stage-filter-dropdown');
@@ -537,18 +559,50 @@ function clearStageFilter(){
   populateStageSelect();
   applyFilters();
 }
-function setStatusFilter(val){
-  _activeStatusFilter=val;
+function toggleFilterDropdown(type){
+  const dd=document.getElementById(type+'-filter-dropdown');
+  if(!dd) return;
+  const other=document.getElementById((type==='stage'?'status':'stage')+'-filter-dropdown');
+  if(other) other.style.display='none';
+  if(dd.style.display==='none'){
+    if(type==='stage') populateStageSelect();
+    else populateStatusSelect();
+    dd.style.display='block';
+  } else dd.style.display='none';
+}
+function toggleAllFilter(type,checked){
+  if(type==='stage'){
+    if(checked) _activeStageFilters.clear();
+    document.querySelectorAll('#stage-filter-dropdown input[type=checkbox]').forEach(cb=>{if(cb.id!=='sf-all-stage')cb.checked=false;});
+  } else {
+    if(checked) _activeStatusFilters.clear();
+    document.querySelectorAll('#status-filter-dropdown input[type=checkbox]').forEach(cb=>{if(cb.id!=='sf-all-status')cb.checked=false;});
+  }
+  updateFilterLabel(type);
+  applyFilters();
+}
+function toggleStageFilter(idx,checked){
+  if(checked) _activeStageFilters.add(idx);
+  else _activeStageFilters.delete(idx);
+  document.getElementById('sf-all-stage').checked=_activeStageFilters.size===0;
+  updateFilterLabel('stage');
+  applyFilters();
+}
+function toggleStatusFilter(val,checked){
+  if(checked) _activeStatusFilters.add(val);
+  else _activeStatusFilters.delete(val);
+  document.getElementById('sf-all-status').checked=_activeStatusFilters.size===0;
+  updateFilterLabel('status');
   applyFilters();
 }
 function setStageFilter(step){
-  _activeStageFilter=step;
+  _activeStageFilters=new Set();
   applyFilters();
 }
 
 function applyFilters(){
   const q=(document.getElementById('search-input')?.value||'').toLowerCase();
-  renderList(q, typeof _activeStageFilter==='number'?_activeStageFilter:-1, _activeStatusFilter);
+  renderList(q, _activeStageFilters, _activeStatusFilters);
 }
 
 async function flushPendingSaves(){
