@@ -441,6 +441,13 @@ function timeAgo(ts){
   return Math.floor(d/30)+'개월 전';
 }
 
+function populateStageSelect(){
+  const sel=document.getElementById('stage-filter');
+  if(!sel) return;
+  sel.innerHTML='<option value="-1">전체 단계</option>'+
+    DEFAULT_STEPS.map((s,i)=>`<option value="${i}">${i+1}. ${s}</option>`).join('');
+  sel.value=typeof _activeStageFilter==='number'?_activeStageFilter:-1;
+}
 function renderList(filter='',stageFilter=-1){
   const q=(filter||'').toLowerCase();
   const filtered=teachers.filter(t=>{
@@ -513,19 +520,18 @@ function toggleStageStep(idx){
   applyFilters();
 }
 function clearStageFilter(){
-  _activeStageFilter=new Set();
-  buildStageFilterButtons();
+  _activeStageFilter=-1;
+  populateStageSelect();
   applyFilters();
 }
 function setStageFilter(step){
-  _activeStageFilter=new Set();
-  buildStageFilterButtons();
+  _activeStageFilter=step;
   applyFilters();
 }
 
 function applyFilters(){
   const q=(document.getElementById('search-input')?.value||'').toLowerCase();
-  renderList(q,_activeStageFilter);
+  renderList(q, typeof _activeStageFilter==='number'?_activeStageFilter:-1);
 }
 
 async function flushPendingSaves(){
