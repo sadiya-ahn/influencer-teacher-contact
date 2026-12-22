@@ -464,20 +464,21 @@ function populateStatusSelect(){
   const dd=document.getElementById('status-filter-dropdown');
   if(!dd) return;
   const allChecked=_activeStatusFilters.size===0;
-  let html='<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" id="sf-all-status" onchange="toggleAllFilter('status',this.checked)" '+(allChecked?'checked':'')+'>전체</label>';
+  let html='<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" id="sf-all-status" onchange="toggleAllFilter(&quot;status&quot;,this.checked)" '+(allChecked?'checked':'')+'>전체</label>';
   APP_STATUSES.forEach(function(s){
     const checked=_activeStatusFilters.has(s.name)?'checked':'';
-    const name=s.name.replace(/'/g,"\'");
-    html+='<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" value="'+s.name+'" onchange="toggleStatusFilter(''+name+'',this.checked)" '+checked+'><span style="width:10px;height:10px;border-radius:50%;background:'+s.color+';flex-shrink:0"></span>'+s.name+'</label>';
+    const esc=s.name.replace(/"/g,'&quot;');
+    html+='<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" value="'+esc+'" onchange="toggleStatusFilter(this.value,this.checked)" '+checked+'><span style="width:10px;height:10px;border-radius:50%;background:'+s.color+';flex-shrink:0"></span>'+s.name+'</label>';
   });
   dd.innerHTML=html;
 }
 function populateStageSelect(){
   const dd=document.getElementById('stage-filter-dropdown');
   if(!dd) return;
-  dd.innerHTML=['<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" id="sf-all-stage" onchange="toggleAllFilter('stage',this.checked)" '+(  _activeStageFilters.size===0?'checked':'')+'>전체</label>'].concat(
-    DEFAULT_STEPS.map((s,i)=>`<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" value="${i}" onchange="toggleStageFilter(${i},this.checked)" ${_activeStageFilters.has(i)?'checked':''}>${i+1}. ${s}</label>`)
-  ).join('');
+  dd.innerHTML='<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" id="sf-all-stage" onchange="toggleAllFilter(&quot;stage&quot;,this.checked)" '+(  _activeStageFilters.size===0?'checked':'')+'>전체</label>';
+  DEFAULT_STEPS.forEach(function(s,i){
+    dd.innerHTML+='<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px"><input type="checkbox" value="'+i+'" onchange="toggleStageFilter('+i+',this.checked)" '+(_activeStageFilters.has(i)?'checked':'')+'>'+( i+1)+'. '+s+'</label>';
+  });
 }
 function renderList(filter='',stageFilter=null,statusFilter=null){
   const q=(filter||'').toLowerCase();
