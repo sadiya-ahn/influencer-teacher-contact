@@ -189,6 +189,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
         <input id="search-input" type="text" placeholder="이름 또는 ID 검색" oninput="applyFilters()">
       </div>
       <select id="stage-filter" class="sb-hide" onchange="setStageFilter(parseInt(this.value))" style="margin-top:8px;width:100%;padding:5px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text);outline:none"></select>
+      <select id="status-filter" class="sb-hide" onchange="setStatusFilter(this.value)" style="margin-top:4px;width:100%;padding:5px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text);outline:none"></select>
     </div>
     <div class="teacher-list sb-hide" id="teacher-list"><div style="padding:20px;text-align:center;color:var(--text3);font-size:12px">불러오는 중...</div></div>
     <button onclick="showGlobalLog()" class="sb-hide" style="width:calc(100% - 28px);margin:0 14px 0;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:11px;color:var(--text2);cursor:pointer;text-align:left">🕐 전체 변경 내역</button>
@@ -429,6 +430,8 @@ async function loadTeachers(){
   if(error){console.error(error);return;}
   teachers=data||[];
   buildStageFilterButtons();
+  populateStageSelect();
+  populateStatusSelect();
   renderList();
   if(!currentTeacher) renderDashboard();
 }
@@ -441,6 +444,13 @@ function timeAgo(ts){
   return Math.floor(d/30)+'개월 전';
 }
 
+function populateStatusSelect(){
+  const sel=document.getElementById('status-filter');
+  if(!sel) return;
+  sel.innerHTML='<option value="">전체 상태</option>'+
+    APP_STATUSES.map(s=>`<option value="${s.name}">${s.name}</option>`).join('');
+  sel.value=_activeStatusFilter;
+}
 function populateStageSelect(){
   const sel=document.getElementById('stage-filter');
   if(!sel) return;
@@ -448,11 +458,12 @@ function populateStageSelect(){
     DEFAULT_STEPS.map((s,i)=>`<option value="${i}">${i+1}. ${s}</option>`).join('');
   sel.value=typeof _activeStageFilter==='number'?_activeStageFilter:-1;
 }
-function renderList(filter='',stageFilter=-1){
+function renderList(filter='',stageFilter=-1,statusFilter=''){
   const q=(filter||'').toLowerCase();
   const filtered=teachers.filter(t=>{
     if(q&&!t.name.toLowerCase().includes(q)&&!(t.gguge_id&&t.gguge_id.toString().includes(q)))return false;
     if(stageFilter!==-1&&(t.current_step??0)!==stageFilter)return false;
+    if(statusFilter&&(t.status||'')!==statusFilter)return false;
     return true;
   });
   document.getElementById('teacher-list').innerHTML=filtered.length?filtered.map(t=>{
@@ -462,7 +473,7 @@ function renderList(filter='',stageFilter=-1){
     const ago=t.updated_at?`<span class="ti-ago">${timeAgo(t.updated_at)}</span>`:'';
     const tagHtml=(t.tags&&t.tags.length)?`<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px">${t.tags.map(tg=>`<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:#ebebeb;color:#555">${esc(tg)}</span>`).join('')}</div>`:'';
     return `<div class="ti${isActive?' active':''}" onclick="selectTeacher('${t.id}')">
-      <div style="display:flex;align-items:center;justify-content:space-between"><div class="ti-name">${esc(t.name)}</div>${ago}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between"><div class="ti-name">${esc(t.name)}</div>${(()=>{const st=APP_STATUSES.find(s=>s.name===(t.status||''));return st?`<span style="font-size:10px;padding:1px 6px;border-radius:8px;background:${st.color}22;color:${st.color};font-weight:500;white-space:nowrap;flex-shrink:0">${esc(st.name)}</span>`:'';})()}${ago}</div>
       <a class="ti-id-link" href="${adminHref}" target="_blank" onclick="event.stopPropagation()">${idText} ↗</a>
       ${tagHtml}
       <div class="ti-stage"><span class="dot" style="background:${getDotCls(t)}"></span>${esc(getCurrentStageName(t))}</div>
@@ -471,6 +482,7 @@ function renderList(filter='',stageFilter=-1){
 }
 
 let _activeStageFilter=-1;
+let _activeStatusFilter="";
 
 function buildStageFilterButtons(){
   const dd=document.getElementById('stage-filter-dropdown');
@@ -525,6 +537,10 @@ function clearStageFilter(){
   populateStageSelect();
   applyFilters();
 }
+function setStatusFilter(val){
+  _activeStatusFilter=val;
+  applyFilters();
+}
 function setStageFilter(step){
   _activeStageFilter=step;
   applyFilters();
@@ -532,7 +548,7 @@ function setStageFilter(step){
 
 function applyFilters(){
   const q=(document.getElementById('search-input')?.value||'').toLowerCase();
-  renderList(q, typeof _activeStageFilter==='number'?_activeStageFilter:-1);
+  renderList(q, typeof _activeStageFilter==='number'?_activeStageFilter:-1, _activeStatusFilter);
 }
 
 async function flushPendingSaves(){
