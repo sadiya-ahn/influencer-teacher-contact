@@ -539,6 +539,13 @@ function clearStageFilter(){
   populateStageSelect();
   applyFilters();
 }
+document.addEventListener('click',function(e){
+  ['stage','status'].forEach(function(type){
+    const wrap=document.getElementById(type+'-filter-wrap');
+    const dd=document.getElementById(type+'-filter-dropdown');
+    if(wrap&&dd&&!wrap.contains(e.target)) dd.style.display='none';
+  });
+});
 function toggleFilterDropdown(type){
   const dd=document.getElementById(type+'-filter-dropdown');
   if(!dd) return;
