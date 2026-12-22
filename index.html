@@ -435,7 +435,6 @@ async function loadTeachers(){
   const {data,error}=await sb.from('teachers').select('*').order('created_at',{ascending:false});
   if(error){console.error(error);return;}
   teachers=data||[];
-  buildStageFilterButtons();
   populateStageSelect();
   populateStatusSelect();
   renderList();
@@ -485,7 +484,7 @@ function renderList(filter='',stageFilter=null,statusFilter=null){
   const filtered=teachers.filter(t=>{
     if(q&&!t.name.toLowerCase().includes(q)&&!(t.gguge_id&&t.gguge_id.toString().includes(q)))return false;
     if(stageFilter&&stageFilter.size>0&&!stageFilter.has(t.current_step??0))return false;
-    if(statusFilter&&statusFilter.size>0&&!statusFilter.has(t.status||''))return false;
+    if(statusFilter&&statusFilter.size>0&&!statusFilter.has(t.status_name||''))return false;
     return true;
   });
   document.getElementById('teacher-list').innerHTML=filtered.length?filtered.map(t=>{
@@ -495,7 +494,7 @@ function renderList(filter='',stageFilter=null,statusFilter=null){
     const ago=t.updated_at?`<span class="ti-ago">${timeAgo(t.updated_at)}</span>`:'';
     const tagHtml=(t.tags&&t.tags.length)?`<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px">${t.tags.map(tg=>`<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:#ebebeb;color:#555">${esc(tg)}</span>`).join('')}</div>`:'';
     return `<div class="ti${isActive?' active':''}" onclick="selectTeacher('${t.id}')">
-      <div style="display:flex;align-items:center;justify-content:space-between"><div class="ti-name">${esc(t.name)}</div>${(()=>{const st=APP_STATUSES.find(s=>s.name===(t.status||''));return st?`<span style="font-size:10px;padding:1px 6px;border-radius:8px;background:${st.color}22;color:${st.color};font-weight:500;white-space:nowrap;flex-shrink:0">${esc(st.name)}</span>`:'';})()}${ago}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between"><div class="ti-name">${esc(t.name)}</div>${(()=>{const st=APP_STATUSES.find(s=>s.name===(t.status_name||''));return st?`<span style="font-size:10px;padding:1px 6px;border-radius:8px;background:${st.color}22;color:${st.color};font-weight:500;white-space:nowrap;flex-shrink:0">${esc(st.name)}</span>`:'';})()}${ago}</div>
       <a class="ti-id-link" href="${adminHref}" target="_blank" onclick="event.stopPropagation()">${idText} ↗</a>
       ${tagHtml}
       <div class="ti-stage"><span class="dot" style="background:${getDotCls(t)}"></span>${esc(getCurrentStageName(t))}</div>
@@ -507,28 +506,8 @@ let _activeStageFilters=new Set();
 let _activeStatusFilters=new Set();
 
 function buildStageFilterButtons(){
-  const dd=document.getElementById('stage-filter-dropdown');
-  const lbl=document.getElementById('stage-filter-label');
-  if(!dd||!lbl) return;
-  const all=_activeStageFilter.size===0;
-  // 라벨 업데이트
-  if(all) lbl.textContent='전체 단계';
-  else if(_activeStageFilter.size===1){
-    const i=[..._activeStageFilter][0];
-    lbl.textContent=`${i+1}. ${DEFAULT_STEPS[i]||''}`;
-  } else lbl.textContent=`${_activeStageFilter.size}개 단계 선택`;
-  // 드롭다운 항목
-  const allChecked=all?'✓':' ';
-  dd.innerHTML=`<div onclick="clearStageFilter()" style="padding:7px 12px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;color:${all?'#1D9E75':'var(--text)'};font-weight:${all?'600':'400'};border-bottom:1px solid #f0efeb">
-    <span style="width:14px;text-align:center">${allChecked}</span>전체 단계
-  </div>`+DEFAULT_STEPS.map((s,i)=>{
-    const checked=_activeStageFilter.has(i);
-    return `<div onclick="toggleStageStep(${i})" style="padding:7px 12px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;color:${checked?'#1D9E75':'var(--text)'}">
-      <span style="width:14px;text-align:center">${checked?'✓':' '}</span>${i+1}. ${esc(s)}
-    </div>`;
-  }).join('');
+  populateStageSelect();
 }
-
 function toggleStageDropdown(){
   const dd=document.getElementById('stage-filter-dropdown');
   if(!dd) return;
@@ -555,7 +534,7 @@ function toggleStageStep(idx){
   applyFilters();
 }
 function clearStageFilter(){
-  _activeStageFilter=-1;
+  _activeStageFilters.clear();
   populateStageSelect();
   applyFilters();
 }
