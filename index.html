@@ -991,6 +991,161 @@ async function updateTeacher(fields){
   }
 }
 
+
+function renderInfoSection(t){
+  const channels=(t.channels||[]);
+  const basicOpen=true;
+  const chOpen=true;
+
+  const chRows=channels.map((c,i)=>{
+    const typeOpts=['인스타','유튜브','블로그','기타','직접입력'].map(tp=>`<option${tp===c.type?' selected':''}>${tp}</option>`).join('');
+    const linkStyle=c.url?'color:var(--accent);text-decoration:underline;cursor:pointer':'';
+    const linkTitle=c.url?`title="${esc(c.url||'')}"` :'';
+    return `<div class="ch-row" data-ch-idx="${i}" style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+      <select class="ch-type" data-idx="${i}" style="font-size:12px;padding:4px 6px;border-radius:6px;width:76px;flex-shrink:0">${typeOpts}</select>
+      <div style="display:flex;align-items:center;gap:3px">
+        <input class="ch-name" data-idx="${i}" type="text" value="${esc(c.name||'')}" placeholder="채널명" style="font-size:12px;padding:4px 8px;border-radius:6px;width:130px;${linkStyle}" ${linkTitle}>
+        <button class="ch-link-btn" data-idx="${i}" data-url="${esc(c.url||'')}" style="border:none;background:none;cursor:pointer;padding:2px;display:flex;align-items:center" aria-label="URL 연결" title="URL 연결">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${c.url?'var(--accent)':'var(--text3)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </button>
+      </div>
+      <input class="ch-memo" data-idx="${i}" type="text" value="${esc(c.memo||'')}" placeholder="메모" style="font-size:12px;padding:4px 8px;border-radius:6px;flex:1;min-width:0">
+      <button class="ch-del" data-idx="${i}" style="border:none;background:none;color:var(--text3);cursor:pointer;padding:2px 4px;font-size:15px;line-height:1;flex-shrink:0" aria-label="삭제">×</button>
+    </div>`;
+  }).join('');
+
+  return `<div class="info-section" style="background:var(--card);border:0.5px solid var(--border);border-radius:10px;padding:.85rem 1rem;margin-bottom:12px">
+    <div>
+      <button class="info-toggle" data-target="info-basic-body" style="display:flex;align-items:center;gap:4px;border:none;background:none;cursor:pointer;padding:0;margin-bottom:6px;color:var(--text2)">
+        <svg class="info-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s"><polyline points="6 9 12 15 18 9"/></svg>
+        <span style="font-size:11px;font-weight:500">기본 정보</span>
+      </button>
+      <div id="info-basic-body" style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:4px">
+          <span style="font-size:10px;color:var(--text3);white-space:nowrap">선생님명</span>
+          <input id="inf-real-name" type="text" value="${esc(t.real_name||'')}" placeholder="본명" style="font-size:12px;padding:4px 8px;border-radius:6px;width:80px">
+        </div>
+        <div style="display:flex;align-items:center;gap:4px">
+          <span style="font-size:10px;color:var(--text3);white-space:nowrap">티쳐꾸그 ID</span>
+          <div style="position:relative">
+            <input id="inf-gguge-id" type="text" value="${esc(String(t.gguge_id||''))}" placeholder="ID" style="font-size:12px;padding:4px 24px 4px 8px;border-radius:6px;width:76px">
+            <button onclick="(()=>{const v=document.getElementById('inf-gguge-id').value.trim();if(v)window.open('https://neo-admin.gguge.com/teacher/'+v,'_blank')})()" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);border:none;background:none;cursor:pointer;padding:0;display:flex;align-items:center" aria-label="neo-admin에서 조회">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;flex:1;min-width:0">
+          <span style="font-size:10px;color:var(--text3);white-space:nowrap">이메일</span>
+          <input id="inf-email" type="text" value="${esc(t.contact_email||'')}" placeholder="이메일" style="font-size:12px;padding:4px 8px;border-radius:6px;flex:1;min-width:0">
+        </div>
+        <div style="display:flex;align-items:center;gap:4px">
+          <span style="font-size:10px;color:var(--text3);white-space:nowrap">연락처</span>
+          <input id="inf-phone" type="text" value="${esc(t.contact_phone||'')}" placeholder="010-0000-0000" style="font-size:12px;padding:4px 8px;border-radius:6px;width:110px">
+        </div>
+        <button onclick="saveBasicInfo()" style="font-size:12px;padding:4px 12px;border-radius:6px;white-space:nowrap;flex-shrink:0">저장</button>
+      </div>
+    </div>
+    <div style="border-top:0.5px solid var(--border);padding-top:8px">
+      <button class="info-toggle" data-target="info-ch-body" style="display:flex;align-items:center;gap:4px;border:none;background:none;cursor:pointer;padding:0;margin-bottom:6px;color:var(--text2)">
+        <svg class="info-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s"><polyline points="6 9 12 15 18 9"/></svg>
+        <span style="font-size:11px;font-weight:500">채널</span>
+      </button>
+      <div id="info-ch-body">
+        <div id="ch-rows">${chRows}</div>
+        <button onclick="addChannelRow()" style="margin-top:6px;font-size:12px;padding:4px 10px;border-radius:6px;color:var(--text2)">＋ 채널 추가</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function bindInfoSection(){
+  document.querySelectorAll('.info-toggle').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const body=document.getElementById(btn.dataset.target);
+      const chev=btn.querySelector('.info-chevron');
+      const open=body.style.display!=='none';
+      body.style.display=open?'none':'';
+      if(chev) chev.style.transform=open?'rotate(-90deg)':'';
+    });
+  });
+
+  document.querySelectorAll('.ch-link-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const idx=parseInt(btn.dataset.idx);
+      const channels=JSON.parse(JSON.stringify(currentTeacher.channels||[]));
+      const cur=channels[idx]||{};
+      const v=prompt('URL을 입력하세요',cur.url||'');
+      if(v===null)return;
+      cur.url=v.trim();
+      channels[idx]=cur;
+      updateTeacher({channels});
+      // 이름 필드 색 업데이트
+      const nameEl=document.querySelector(`.ch-name[data-idx="${idx}"]`);
+      if(nameEl){
+        nameEl.style.color=cur.url?'var(--accent)':'';
+        nameEl.style.textDecoration=cur.url?'underline':'';
+        nameEl.style.cursor=cur.url?'pointer':'';
+        nameEl.title=cur.url||'';
+      }
+      btn.dataset.url=cur.url||'';
+      btn.querySelector('svg').setAttribute('stroke',cur.url?'var(--accent)':'var(--text3)');
+    });
+  });
+
+  document.querySelectorAll('.ch-name').forEach(inp=>{
+    inp.addEventListener('click',()=>{
+      const btn=document.querySelector(`.ch-link-btn[data-idx="${inp.dataset.idx}"]`);
+      const url=btn?btn.dataset.url:'';
+      if(url) window.open(url,'_blank');
+    });
+    inp.addEventListener('change',saveChannels);
+  });
+
+  document.querySelectorAll('.ch-type,.ch-memo').forEach(el=>{
+    el.addEventListener('change',saveChannels);
+  });
+
+  document.querySelectorAll('.ch-del').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      btn.closest('.ch-row').remove();
+      saveChannels();
+    });
+  });
+}
+
+function saveBasicInfo(){
+  const fields={
+    real_name:document.getElementById('inf-real-name')?.value||'',
+    gguge_id:document.getElementById('inf-gguge-id')?.value||null,
+    contact_email:document.getElementById('inf-email')?.value||'',
+    contact_phone:document.getElementById('inf-phone')?.value||''
+  };
+  if(fields.gguge_id) fields.gguge_id=parseInt(fields.gguge_id)||fields.gguge_id;
+  updateTeacher(fields);
+}
+
+function saveChannels(){
+  const rows=document.querySelectorAll('.ch-row');
+  const channels=[];
+  rows.forEach(row=>{
+    const idx=parseInt(row.dataset.chIdx);
+    const btn=row.querySelector('.ch-link-btn');
+    channels.push({
+      type:row.querySelector('.ch-type')?.value||'기타',
+      name:row.querySelector('.ch-name')?.value||'',
+      url:btn?btn.dataset.url:'',
+      memo:row.querySelector('.ch-memo')?.value||''
+    });
+  });
+  updateTeacher({channels});
+}
+
+function addChannelRow(){
+  const channels=JSON.parse(JSON.stringify(currentTeacher.channels||[]));
+  channels.push({type:'인스타',name:'',url:'',memo:''});
+  updateTeacher({channels}).then(()=>renderMain());
+}
+
 function renderMain(){
   const t=currentTeacher;
   if(!t){renderDashboard();return;}
@@ -1100,6 +1255,7 @@ function renderMain(){
       </div>
       <div class="tags-row">${tagsHtml}</div>
     </div>
+    ${renderInfoSection(t)}
     <div class="sec">
       <div class="sec-title">진행 단계 <span class="sec-action" onclick="showAddStepModal()">＋ 단계 추가</span></div>
       <div class="flow-wrap"><div class="flow">${stepsHtml}</div></div>
@@ -1172,6 +1328,7 @@ function renderMain(){
       </div>
     </div>`;
   setTimeout(initTodoSortable,0);
+  setTimeout(bindInfoSection,0);
 }
 
 let _stepMemoTimers={};
