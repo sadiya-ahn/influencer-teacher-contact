@@ -994,66 +994,88 @@ async function updateTeacher(fields){
 
 function renderInfoSection(t){
   const channels=(t.channels||[]);
-  const basicOpen=true;
-  const chOpen=true;
+  const savedW=JSON.parse(localStorage.getItem('info-col-w')||'{}');
+  const colW=(k,def)=>`width:${savedW[k]||def}px`;
 
   const chRows=channels.map((c,i)=>{
-    const typeOpts=['인스타','유튜브','블로그','기타','직접입력'].map(tp=>`<option${tp===c.type?' selected':''}>${tp}</option>`).join('');
-    const linkStyle=c.url?'color:var(--accent);text-decoration:underline;cursor:pointer':'';
-    const linkTitle=c.url?`title="${esc(c.url||'')}"` :'';
-    return `<div class="ch-row" data-ch-idx="${i}" style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-      <select class="ch-type" data-idx="${i}" style="font-size:12px;padding:4px 6px;border-radius:6px;width:76px;flex-shrink:0">${typeOpts}</select>
-      <div style="display:flex;align-items:center;gap:3px">
-        <input class="ch-name" data-idx="${i}" type="text" value="${esc(c.name||'')}" placeholder="채널명" style="font-size:12px;padding:4px 8px;border-radius:6px;width:130px;${linkStyle}" ${linkTitle}>
-        <button class="ch-link-btn" data-idx="${i}" data-url="${esc(c.url||'')}" style="border:none;background:none;cursor:pointer;padding:2px;display:flex;align-items:center" aria-label="URL 연결" title="URL 연결">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${c.url?'var(--accent)':'var(--text3)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    const typeOpts=['인스타','유튜브','블로그','기타'].map(tp=>`<option${tp===c.type?' selected':''}>${tp}</option>`).join('');
+    const hasUrl=!!(c.url);
+    return `<div class="ch-row" data-ch-idx="${i}" style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+      <select class="ch-type" data-idx="${i}" style="font-size:12px;width:68px;padding:4px 5px;border-radius:6px;border:0.5px solid var(--border);background:var(--surface);flex-shrink:0">${typeOpts}</select>
+      <div style="position:relative;flex-shrink:0">
+        <input class="ch-name" data-idx="${i}" type="text" value="${esc(c.name||'')}" placeholder="채널명" style="font-size:12px;padding:4px 24px 4px 8px;border-radius:6px;border:0.5px solid var(--border);background:var(--surface);width:150px;${hasUrl?'color:var(--text-accent);text-decoration:underline;cursor:pointer':''}" ${hasUrl?`title="${esc(c.url||'')}"`:''}>
+        <button class="ch-link-btn" data-idx="${i}" data-url="${esc(c.url||'')}" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:none;cursor:pointer;padding:0;display:flex" aria-label="URL 연결">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${hasUrl?'var(--text-accent)':'var(--text-muted)'}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
         </button>
       </div>
-      <input class="ch-memo" data-idx="${i}" type="text" value="${esc(c.memo||'')}" placeholder="메모" style="font-size:12px;padding:4px 8px;border-radius:6px;flex:1;min-width:0">
-      <button class="ch-del" data-idx="${i}" style="border:none;background:none;color:var(--text3);cursor:pointer;padding:2px 4px;font-size:15px;line-height:1;flex-shrink:0" aria-label="삭제">×</button>
+      <input class="ch-memo" data-idx="${i}" type="text" value="${esc(c.memo||'')}" placeholder="메모" style="font-size:12px;padding:4px 8px;border-radius:6px;border:0.5px solid var(--border);background:var(--surface);flex:1;min-width:0">
+      <button class="ch-del" data-idx="${i}" style="border:none;background:none;color:var(--text-muted);cursor:pointer;font-size:17px;line-height:1;flex-shrink:0" aria-label="삭제">×</button>
     </div>`;
   }).join('');
 
-  return `<div class="info-section" style="background:var(--card);border:0.5px solid var(--border);border-radius:10px;padding:.85rem 1rem;margin-bottom:12px">
-    <div>
-      <button class="info-toggle" data-target="info-basic-body" style="display:flex;align-items:center;gap:4px;border:none;background:none;cursor:pointer;padding:0;margin-bottom:6px;color:var(--text2)">
-        <svg class="info-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s"><polyline points="6 9 12 15 18 9"/></svg>
-        <span style="font-size:11px;font-weight:500">기본 정보</span>
-      </button>
-      <div id="info-basic-body" style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-bottom:8px">
+  return `<div class="info-section" style="background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px">
+
+    <button class="info-toggle" data-target="info-basic-body" style="width:100%;display:flex;align-items:center;gap:6px;border:none;background:none;cursor:pointer;padding:.65rem 1rem;border-bottom:0.5px solid var(--border);text-align:left">
+      <svg class="info-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s"><polyline points="6 9 12 15 18 9"/></svg>
+      <span style="font-size:12px;font-weight:500;color:var(--text-secondary)">기본 정보</span>
+    </button>
+
+    <div id="info-basic-body" style="padding:.75rem 1rem;display:flex;align-items:stretch;gap:0;border-bottom:0.5px solid var(--border);overflow:hidden">
+      <div class="info-col" data-col="활동명" style="${colW('활동명',76)};flex-shrink:0;padding-right:12px;display:flex;flex-direction:column;gap:3px">
+        <span style="font-size:10px;color:var(--text-muted);letter-spacing:.03em;white-space:nowrap">활동명</span>
+        <input id="inf-name" type="text" value="${esc(t.name||'')}" placeholder="활동명" style="font-size:13px;font-weight:500;border:none;background:transparent;padding:0;width:100%;color:var(--text-primary)">
+      </div>
+      <div class="info-col-handle" data-col="활동명" style="width:9px;cursor:col-resize;flex-shrink:0;display:flex;align-items:center;justify-content:center">
+        <div style="width:1px;height:28px;background:var(--border-strong)"></div>
+      </div>
+
+      <div class="info-col" data-col="선생님명" style="${colW('선생님명',64)};flex-shrink:0;padding:0 12px;display:flex;flex-direction:column;gap:3px">
+        <span style="font-size:10px;color:var(--text-muted);letter-spacing:.03em;white-space:nowrap">선생님명</span>
+        <input id="inf-real-name" type="text" value="${esc(t.real_name||'')}" placeholder="본명" style="font-size:13px;border:none;background:transparent;padding:0;width:100%;color:var(--text-primary)">
+      </div>
+      <div class="info-col-handle" data-col="선생님명" style="width:9px;cursor:col-resize;flex-shrink:0;display:flex;align-items:center;justify-content:center">
+        <div style="width:1px;height:28px;background:var(--border-strong)"></div>
+      </div>
+
+      <div class="info-col" data-col="티쳐꾸그ID" style="${colW('티쳐꾸그ID',64)};flex-shrink:0;padding:0 12px;display:flex;flex-direction:column;gap:3px">
+        <span style="font-size:10px;color:var(--text-muted);letter-spacing:.03em;white-space:nowrap">티쳐꾸그 ID</span>
         <div style="display:flex;align-items:center;gap:4px">
-          <span style="font-size:10px;color:var(--text3);white-space:nowrap">선생님명</span>
-          <input id="inf-real-name" type="text" value="${esc(t.real_name||'')}" placeholder="본명" style="font-size:12px;padding:4px 8px;border-radius:6px;width:80px">
+          <input id="inf-gguge-id" type="text" value="${esc(String(t.gguge_id||''))}" placeholder="ID" style="font-size:13px;border:none;background:transparent;padding:0;flex:1;min-width:0;color:var(--text-primary)">
+          <button onclick="(()=>{const v=document.getElementById('inf-gguge-id').value.trim();if(v)window.open('https://neo-admin.gguge.com/teacher/'+v,'_blank')})()" style="border:none;background:none;cursor:pointer;padding:0;display:flex;flex-shrink:0" title="neo-admin 조회">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </button>
         </div>
-        <div style="display:flex;align-items:center;gap:4px">
-          <span style="font-size:10px;color:var(--text3);white-space:nowrap">티쳐꾸그 ID</span>
-          <div style="position:relative">
-            <input id="inf-gguge-id" type="text" value="${esc(String(t.gguge_id||''))}" placeholder="ID" style="font-size:12px;padding:4px 24px 4px 8px;border-radius:6px;width:76px">
-            <button onclick="(()=>{const v=document.getElementById('inf-gguge-id').value.trim();if(v)window.open('https://neo-admin.gguge.com/teacher/'+v,'_blank')})()" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);border:none;background:none;cursor:pointer;padding:0;display:flex;align-items:center" aria-label="neo-admin에서 조회">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-            </button>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:4px;flex:1;min-width:0">
-          <span style="font-size:10px;color:var(--text3);white-space:nowrap">이메일</span>
-          <input id="inf-email" type="text" value="${esc(t.contact_email||'')}" placeholder="이메일" style="font-size:12px;padding:4px 8px;border-radius:6px;flex:1;min-width:0">
-        </div>
-        <div style="display:flex;align-items:center;gap:4px">
-          <span style="font-size:10px;color:var(--text3);white-space:nowrap">연락처</span>
-          <input id="inf-phone" type="text" value="${esc(t.contact_phone||'')}" placeholder="010-0000-0000" style="font-size:12px;padding:4px 8px;border-radius:6px;width:110px">
-        </div>
-        <button onclick="saveBasicInfo()" style="font-size:12px;padding:4px 12px;border-radius:6px;white-space:nowrap;flex-shrink:0">저장</button>
+      </div>
+      <div class="info-col-handle" data-col="티쳐꾸그ID" style="width:9px;cursor:col-resize;flex-shrink:0;display:flex;align-items:center;justify-content:center">
+        <div style="width:1px;height:28px;background:var(--border-strong)"></div>
+      </div>
+
+      <div class="info-col" data-col="이메일" style="${colW('이메일',160)};flex-shrink:0;padding:0 12px;display:flex;flex-direction:column;gap:3px;flex:1;min-width:80px">
+        <span style="font-size:10px;color:var(--text-muted);letter-spacing:.03em;white-space:nowrap">이메일</span>
+        <input id="inf-email" type="text" value="${esc(t.contact_email||'')}" placeholder="이메일" style="font-size:13px;border:none;background:transparent;padding:0;width:100%;color:var(--text-primary)">
+      </div>
+      <div class="info-col-handle" data-col="이메일" style="width:9px;cursor:col-resize;flex-shrink:0;display:flex;align-items:center;justify-content:center">
+        <div style="width:1px;height:28px;background:var(--border-strong)"></div>
+      </div>
+
+      <div class="info-col" data-col="연락처" style="${colW('연락처',108)};flex-shrink:0;padding:0 12px;display:flex;flex-direction:column;gap:3px">
+        <span style="font-size:10px;color:var(--text-muted);letter-spacing:.03em;white-space:nowrap">연락처</span>
+        <input id="inf-phone" type="text" value="${esc(t.contact_phone||'')}" placeholder="010-0000-0000" style="font-size:13px;border:none;background:transparent;padding:0;width:100%;color:var(--text-primary)">
+      </div>
+
+      <div style="display:flex;align-items:center;padding-left:12px;flex-shrink:0">
+        <button onclick="saveBasicInfo()" style="font-size:12px;padding:4px 12px;border-radius:7px;background:var(--fill-secondary);border:0.5px solid var(--border-strong);color:var(--text-primary);cursor:pointer;white-space:nowrap">저장</button>
       </div>
     </div>
-    <div style="border-top:0.5px solid var(--border);padding-top:8px">
-      <button class="info-toggle" data-target="info-ch-body" style="display:flex;align-items:center;gap:4px;border:none;background:none;cursor:pointer;padding:0;margin-bottom:6px;color:var(--text2)">
-        <svg class="info-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s"><polyline points="6 9 12 15 18 9"/></svg>
-        <span style="font-size:11px;font-weight:500">채널</span>
-      </button>
-      <div id="info-ch-body">
-        <div id="ch-rows">${chRows}</div>
-        <button onclick="addChannelRow()" style="margin-top:6px;font-size:12px;padding:4px 10px;border-radius:6px;color:var(--text2)">＋ 채널 추가</button>
-      </div>
+
+    <button class="info-toggle" data-target="info-ch-body" style="width:100%;display:flex;align-items:center;gap:6px;border:none;background:none;cursor:pointer;padding:.65rem 1rem;border-bottom:0.5px solid var(--border);text-align:left">
+      <svg class="info-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s"><polyline points="6 9 12 15 18 9"/></svg>
+      <span style="font-size:12px;font-weight:500;color:var(--text-secondary)">채널</span>
+    </button>
+
+    <div id="info-ch-body" style="padding:.75rem 1rem">
+      <div id="ch-rows">${chRows}</div>
+      <button onclick="addChannelRow()" style="font-size:12px;padding:4px 12px;border-radius:7px;background:var(--fill-secondary);border:0.5px solid var(--border);color:var(--text-secondary);cursor:pointer">＋ 채널 추가</button>
     </div>
   </div>`;
 }
@@ -1066,6 +1088,32 @@ function bindInfoSection(){
       const open=body.style.display!=='none';
       body.style.display=open?'none':'';
       if(chev) chev.style.transform=open?'rotate(-90deg)':'';
+    });
+  });
+
+  // 컬럼 드래그 리사이즈
+  document.querySelectorAll('.info-col-handle').forEach(handle=>{
+    handle.addEventListener('mousedown',(e)=>{
+      e.preventDefault();
+      const colKey=handle.dataset.col;
+      const colEl=document.querySelector(`.info-col[data-col="${colKey}"]`);
+      if(!colEl)return;
+      const startX=e.clientX;
+      const startW=colEl.offsetWidth;
+      const onMove=(mv)=>{
+        const newW=Math.max(40, startW+(mv.clientX-startX));
+        colEl.style.width=newW+'px';
+      };
+      const onUp=()=>{
+        document.removeEventListener('mousemove',onMove);
+        document.removeEventListener('mouseup',onUp);
+        // localStorage 저장
+        const saved=JSON.parse(localStorage.getItem('info-col-w')||'{}');
+        saved[colKey]=colEl.offsetWidth;
+        localStorage.setItem('info-col-w',JSON.stringify(saved));
+      };
+      document.addEventListener('mousemove',onMove);
+      document.addEventListener('mouseup',onUp);
     });
   });
 
@@ -1115,13 +1163,21 @@ function bindInfoSection(){
 
 function saveBasicInfo(){
   const fields={
+    name:document.getElementById('inf-name')?.value||'',
     real_name:document.getElementById('inf-real-name')?.value||'',
     gguge_id:document.getElementById('inf-gguge-id')?.value||null,
     contact_email:document.getElementById('inf-email')?.value||'',
     contact_phone:document.getElementById('inf-phone')?.value||''
   };
   if(fields.gguge_id) fields.gguge_id=parseInt(fields.gguge_id)||fields.gguge_id;
-  updateTeacher(fields);
+  updateTeacher(fields).then(()=>{
+    // 헤더 이름 즉시 반영
+    const nameEl=document.querySelector('.mh-name');
+    if(nameEl && fields.name) nameEl.textContent=fields.name;
+    // 사이드바 이름도 반영
+    const sideEl=document.querySelector(\`[data-tid="${currentTeacher?.id}"] .ti-name\`);
+    if(sideEl && fields.name) sideEl.textContent=fields.name;
+  });
 }
 
 function saveChannels(){
