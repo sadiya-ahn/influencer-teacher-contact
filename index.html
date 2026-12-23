@@ -1087,6 +1087,8 @@ function renderInfoSection(t){
     </div>`
   ).join('');
 
+  const st=APP_STATUSES.find(s=>s.name===(t.status_name||''))||{text:t.status_name||'',bg:'#eee',fg:'#333',dot:'#aaa'};
+  const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const idText=t.gguge_id?`#${t.gguge_id}`:'#미발급';
   const adminHref=t.gguge_id?`https://neo-admin.gguge.com/teacher/${t.gguge_id}`:'javascript:void(0)';
   document.getElementById('main').innerHTML=infoSectionHtml+`
