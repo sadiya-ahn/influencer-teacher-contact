@@ -996,6 +996,7 @@ async function updateTeacher(fields){
 
 
 function renderInfoSection(t){
+  const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const channels=(t.channels||[]);
   const savedW=JSON.parse(localStorage.getItem('info-col-w')||'{}');
   const colW=(k,def)=>`width:${savedW[k]||def}px`;
@@ -1087,7 +1088,6 @@ function renderInfoSection(t){
     </div>`
   ).join('');
 
-  const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const st=APP_STATUSES.find(s=>s.name===(t.status_name||''))||{text:t.status_name||'',bg:'#eee',fg:'#333',dot:'#aaa'};
   const stepsHtml=(t.steps||APP_STAGES||[]).map((step,si)=>{
     const memos=((t.step_memos||{})[step])||[];
