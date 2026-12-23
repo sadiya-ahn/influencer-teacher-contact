@@ -1087,6 +1087,14 @@ function renderInfoSection(t){
     </div>`
   ).join('');
 
+  const stepsHtml=(t.steps||APP_STAGES||[]).map((step,si)=>{
+    const memos=((t.step_memos||{})[step])||[];
+    const done=memos.length>0;
+    const last=done?memos[memos.length-1]:{};
+    return `<div class="flow-step${done?' done':''}" data-step="${si}">${esc(step)}${last.date?`<br><small>${last.date}</small>`:''}</div>`;
+  }).join('<span class="flow-arr">▶</span>');
+  const tagsHtml=(t.tags||[]).map(tag=>`<span class="tag">${esc(tag)}</span>`).join('');
+  const warnsHtml=t.warning_html||'';
   const st=APP_STATUSES.find(s=>s.name===(t.status_name||''))||{text:t.status_name||'',bg:'#eee',fg:'#333',dot:'#aaa'};
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const idText=t.gguge_id?`#${t.gguge_id}`:'#미발급';
